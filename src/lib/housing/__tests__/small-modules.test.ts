@@ -2,7 +2,8 @@ import { describe, it, expect } from "vitest";
 import { calcSolar } from "../solar";
 import { calcSelfConsumption } from "../battery";
 import { calcAnnualCo2 } from "../co2";
-import { matchSubsidies, totalSubsidyAmount } from "../subsidy";
+import { matchSubsidies, subsidyAmount, toggleSubsidyId, totalSubsidyAmount } from "../subsidy";
+import { SUBSIDIES } from "../data/subsidies";
 import {
   buildHighPerformanceScenario,
   buildHighPerformanceSolarBatteryScenario,
@@ -153,21 +154,55 @@ describe("matchSubsidies / totalSubsidyAmount", () => {
     expect(r.find((s) => s.id === "zeh")).toBeUndefined();
   });
 
-  it("kodomo-eco matches with HEAT20-G1", () => {
-    const r = matchSubsidies(baseInput({ insulationPreset: "heat20-g1" }));
-    expect(r.find((s) => s.id === "kodomo-eco")).toBeDefined();
+  it("the GX tier needs HEAT20 G2 (insulation grade 6) and solar; the ZEH-level tier needs neither G2 nor solar", () => {
+    const g1 = matchSubsidies(baseInput({ insulationPreset: "heat20-g1", solarCapacity: 5 }));
+    expect(g1.find((s) => s.id === "mirai-eco-gx")).toBeUndefined();
+    expect(g1.find((s) => s.id === "mirai-eco-zeh")).toBeDefined();
+    const g2NoSolar = matchSubsidies(baseInput({ insulationPreset: "heat20-g2", solarCapacity: 0 }));
+    expect(g2NoSolar.find((s) => s.id === "mirai-eco-gx")).toBeUndefined();
+    expect(g2NoSolar.find((s) => s.id === "mirai-eco-long-life")).toBeDefined();
+    const g2 = matchSubsidies(baseInput({ insulationPreset: "heat20-g2", solarCapacity: 5 }));
+    expect(g2.find((s) => s.id === "mirai-eco-gx")).toBeDefined();
   });
 
   it("custom has rank 0, so high-rank subsidies are excluded", () => {
     const r = matchSubsidies(baseInput({ insulationPreset: "custom" }));
-    expect(r.find((s) => s.id === "kodomo-eco")).toBeUndefined();
+    expect(r.find((s) => s.id === "mirai-eco-zeh")).toBeUndefined();
   });
 
-  it("totalSubsidyAmount sums the applied IDs", () => {
-    const input = baseInput({ insulationPreset: "heat20-g2", solarCapacity: 5 });
-    const total = totalSubsidyAmount(input, ["zeh", "kodomo-eco", "long-life", "battery-doe"]);
-    // All are applied (G2 ranks above zeh)
-    expect(total).toBe(550_000 + 800_000 + 1_000_000 + 200_000);
+  it("the new-build programs do not match a renovation; the battery subsidy does", () => {
+    const r = matchSubsidies(baseInput({ mode: "renovation", insulationPreset: "heat20-g3", solarCapacity: 5 }));
+    expect(r.map((s) => s.id)).toEqual(["battery-doe"]);
+  });
+
+  it("colder regions get the higher amount", () => {
+    const gx = SUBSIDIES.find((s) => s.id === "mirai-eco-gx")!;
+    expect(subsidyAmount(gx, { region: 4 })).toBe(1_250_000);
+    expect(subsidyAmount(gx, { region: 5 })).toBe(1_100_000);
+    const zeh = SUBSIDIES.find((s) => s.id === "zeh")!;
+    expect(subsidyAmount(zeh, { region: 3 })).toBe(550_000);
+    expect(subsidyAmount(zeh, { region: 4 })).toBe(450_000);
+    const battery = SUBSIDIES.find((s) => s.id === "battery-doe")!;
+    expect(subsidyAmount(battery, { region: 1 })).toBe(200_000);
+  });
+
+  it("totalSubsidyAmount sums the applied IDs, counting only the largest national new-build subsidy", () => {
+    const input = baseInput({ insulationPreset: "heat20-g2", solarCapacity: 5, region: 6 });
+    const total = totalSubsidyAmount(input, ["zeh", "mirai-eco-gx", "mirai-eco-zeh", "battery-doe"]);
+    expect(total).toBe(1_100_000 + 200_000);
+    expect(totalSubsidyAmount(input, ["zeh", "battery-doe"])).toBe(450_000 + 200_000);
+  });
+
+  it("ignores applied IDs the current spec does not match", () => {
+    const input = baseInput({ insulationPreset: "energy-saving", solarCapacity: 0 });
+    expect(totalSubsidyAmount(input, ["mirai-eco-gx", "battery-doe"])).toBe(200_000);
+  });
+
+  it("toggleSubsidyId unticks the others of the same exclusive group", () => {
+    expect(toggleSubsidyId(["zeh", "battery-doe"], "mirai-eco-gx")).toEqual(["battery-doe", "mirai-eco-gx"]);
+    expect(toggleSubsidyId(["mirai-eco-gx"], "battery-doe")).toEqual(["mirai-eco-gx", "battery-doe"]);
+    expect(toggleSubsidyId(["mirai-eco-gx", "battery-doe"], "mirai-eco-gx")).toEqual(["battery-doe"]);
+    expect(toggleSubsidyId(["kodomo-eco"], "zeh")).toEqual(["kodomo-eco", "zeh"]);
   });
 
   it("returns zero for empty ids", () => {

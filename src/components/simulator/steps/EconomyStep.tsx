@@ -4,7 +4,7 @@ import { NumberInput } from "@/components/ui/number-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useHousingStore } from "@/store/housingStore";
-import { matchSubsidies } from "@/lib/housing/subsidy";
+import { matchSubsidies, subsidyAmount, toggleSubsidyId } from "@/lib/housing/subsidy";
 import { Field } from "../Field";
 import { StepShell } from "../StepShell";
 import type { ElectricityRiseScenario } from "@/lib/housing/types";
@@ -15,10 +15,7 @@ export function EconomyStep({ onNext, onBack }: { onNext: () => void; onBack: ()
   const matched = matchSubsidies(input);
 
   const toggleSubsidy = (id: string) => {
-    const next = input.appliedSubsidyIds.includes(id)
-      ? input.appliedSubsidyIds.filter((x) => x !== id)
-      : [...input.appliedSubsidyIds, id];
-    updateInput({ appliedSubsidyIds: next });
+    updateInput({ appliedSubsidyIds: toggleSubsidyId(input.appliedSubsidyIds, id) });
   };
 
   return (
@@ -100,7 +97,7 @@ export function EconomyStep({ onNext, onBack }: { onNext: () => void; onBack: ()
               <div className="flex-1">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-medium text-sm">{s.name}</span>
-                  <span className="font-mono text-sm">{s.amount.toLocaleString()}円</span>
+                  <span className="font-mono text-sm">{subsidyAmount(s, input).toLocaleString()}円</span>
                 </div>
                 <p className="text-xs text-muted-foreground mt-1">{s.description}</p>
                 <p className="text-[11px] font-mono text-muted-foreground mt-1">

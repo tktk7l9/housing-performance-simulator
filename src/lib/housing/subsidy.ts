@@ -22,13 +22,43 @@ export function matchSubsidies(input: HousingInput): SubsidyMaster[] {
       if (inputRank < need) return false;
     }
     if (s.requiresSolar && input.solarCapacity <= 0) return false;
+    if (s.modes && !s.modes.includes(input.mode)) return false;
     return true;
   });
 }
 
+/** The amount for the input's region (colder regions may get more) */
+export function subsidyAmount(s: SubsidyMaster, input: Pick<HousingInput, "region">): number {
+  if (s.coldRegionAmount && input.region <= s.coldRegionAmount.upToRegion) return s.coldRegionAmount.amount;
+  return s.amount;
+}
+
+/**
+ * Applied total. Within an exclusiveGroup only the largest applied subsidy counts, so a saved
+ * simulation that ticked several of them (before the groups existed) is not double-counted.
+ */
 export function totalSubsidyAmount(input: HousingInput, ids: string[]): number {
-  const matched = matchSubsidies(input);
-  return matched
-    .filter((s) => ids.includes(s.id))
-    .reduce((sum, s) => sum + s.amount, 0);
+  const byGroup = new Map<string, number>();
+  let total = 0;
+  for (const s of matchSubsidies(input)) {
+    if (!ids.includes(s.id)) continue;
+    const amount = subsidyAmount(s, input);
+    if (!s.exclusiveGroup) {
+      total += amount;
+      continue;
+    }
+    byGroup.set(s.exclusiveGroup, Math.max(byGroup.get(s.exclusiveGroup) ?? 0, amount));
+  }
+  for (const amount of byGroup.values()) total += amount;
+  return total;
+}
+
+/** Tick or untick a subsidy; ticking one unticks the others of its exclusiveGroup */
+export function toggleSubsidyId(ids: string[], id: string): string[] {
+  if (ids.includes(id)) return ids.filter((x) => x !== id);
+  const group = SUBSIDIES.find((s) => s.id === id)?.exclusiveGroup;
+  const kept = group
+    ? ids.filter((x) => SUBSIDIES.find((s) => s.id === x)?.exclusiveGroup !== group)
+    : ids;
+  return [...kept, id];
 }
