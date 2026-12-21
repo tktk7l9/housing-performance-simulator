@@ -229,8 +229,17 @@ export interface SubsidyMaster {
   requiredInsulation?: InsulationPresetId;
   /** Auto-match condition: solar required */
   requiresSolar?: boolean;
+  /** Auto-match condition: the simulation modes it applies to (both if unspecified) */
+  modes?: SimulationMode[];
   /** Eligible regions (nationwide if unspecified) */
   regionScope?: "national" | "prefecture";
+  /** A higher amount for the colder regions: regions 1..upToRegion get `amount` instead of the base amount */
+  coldRegionAmount?: { upToRegion: RegionId; amount: number };
+  /**
+   * Subsidies in the same group cannot be combined (e.g. the national new-build programs, one per house).
+   * Only one per group is applied; the UI unticks the others.
+   */
+  exclusiveGroup?: string;
   lastUpdated: string; // YYYY-MM-DD
   source: string;
 }
