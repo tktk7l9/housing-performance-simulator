@@ -22,9 +22,27 @@ export function matchSubsidies(input: HousingInput): SubsidyMaster[] {
       if (inputRank < need) return false;
     }
     if (s.requiresSolar && input.solarCapacity <= 0) return false;
+    if (s.requiredBatteryKwh && input.batteryCapacity < s.requiredBatteryKwh) return false;
     if (s.modes && !s.modes.includes(input.mode)) return false;
     return true;
   });
+}
+
+/** Today's date in Japan, YYYY-MM-DD */
+export function todayInJapan(now: Date = new Date()): string {
+  return new Date(now.getTime() + 9 * 60 * 60 * 1000).toISOString().slice(0, 10);
+}
+
+/** Whether applications are over on `today` (YYYY-MM-DD, Japan time); the closing day itself is still open */
+export function isApplicationClosed(s: Pick<SubsidyMaster, "applicationsCloseOn">, today: string): boolean {
+  return s.applicationsCloseOn !== undefined && s.applicationsCloseOn < today;
+}
+
+/** The ticked subsidies the input matches but whose applications are over: deducted, but no longer available */
+export function closedAppliedSubsidies(input: HousingInput, today: string): SubsidyMaster[] {
+  return matchSubsidies(input).filter(
+    (s) => input.appliedSubsidyIds.includes(s.id) && isApplicationClosed(s, today),
+  );
 }
 
 /** The amount for the input's region (colder regions may get more) */

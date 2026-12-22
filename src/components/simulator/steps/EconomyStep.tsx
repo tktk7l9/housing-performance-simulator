@@ -4,7 +4,7 @@ import { NumberInput } from "@/components/ui/number-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useHousingStore } from "@/store/housingStore";
-import { matchSubsidies, subsidyAmount, toggleSubsidyId } from "@/lib/housing/subsidy";
+import { isApplicationClosed, matchSubsidies, subsidyAmount, todayInJapan, toggleSubsidyId } from "@/lib/housing/subsidy";
 import { Field } from "../Field";
 import { StepShell } from "../StepShell";
 import type { ElectricityRiseScenario } from "@/lib/housing/types";
@@ -13,6 +13,7 @@ export function EconomyStep({ onNext, onBack }: { onNext: () => void; onBack: ()
   const input = useHousingStore((s) => s.input);
   const updateInput = useHousingStore((s) => s.updateInput);
   const matched = matchSubsidies(input);
+  const today = todayInJapan();
 
   const toggleSubsidy = (id: string) => {
     updateInput({ appliedSubsidyIds: toggleSubsidyId(input.appliedSubsidyIds, id) });
@@ -99,6 +100,11 @@ export function EconomyStep({ onNext, onBack }: { onNext: () => void; onBack: ()
                   <span className="font-medium text-sm">{s.name}</span>
                   <span className="font-mono text-sm">{subsidyAmount(s, input).toLocaleString()}円</span>
                 </div>
+                {isApplicationClosed(s, today) && (
+                  <p className="text-xs font-medium mt-1">
+                    受付終了（{s.applicationsCloseOn}）。金額は終了した制度のもので、次の制度では変わる可能性があります。
+                  </p>
+                )}
                 <p className="text-xs text-muted-foreground mt-1">{s.description}</p>
                 <p className="text-[11px] font-mono text-muted-foreground mt-1">
                   更新: {s.lastUpdated} / 出典: {s.source}

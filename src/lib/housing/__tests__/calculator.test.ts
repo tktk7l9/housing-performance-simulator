@@ -131,17 +131,29 @@ describe("runSimulation: new-build mode", () => {
     expect(user.initialCostGross).toBeGreaterThan(0);
   });
 
-  it("payback=0 when the user spec equals the baseline plus a subsidy", () => {
-    // With the user scenario set to the same spec as baseline and a subsidy applied,
-    // initial cost (baseline - subsidy) < baseline initial cost -> payback=0
+  it("payback=0 when a subsidy covers the extra initial cost", () => {
+    // ZEH insulation for 60 m2 costs 300,000 yen more than the baseline and its subsidy is 350,000 yen:
+    // initial cost < baseline initial cost -> payback=0
     const input = baseInput({
-      appliedSubsidyIds: ["battery-doe"], // 200,000 yen subsidy with no requirements
+      floorArea: 60,
+      insulationPreset: "zeh",
+      uaValue: 0.6,
+      appliedSubsidyIds: ["mirai-eco-zeh"],
     });
-    const out = runSimulation(input, [
-      buildBaselineScenario(input),
-      buildUserScenario(input), // same spec as the baseline, but appliedSubsidyIds apply
-    ]);
+    const out = runSimulation(input, [buildBaselineScenario(input), buildUserScenario(input)]);
     expect(out.paybackYears["user"]).toBe(0);
+  });
+
+  it("a ticked battery subsidy is deducted only from the scenarios that have a battery", () => {
+    const input = baseInput({ batteryCapacity: 7, appliedSubsidyIds: ["battery-doe"] });
+    const out = runSimulation(input, buildAllScenarios(input));
+    const deducted = Object.fromEntries(out.scenarios.map((s) => [s.scenarioId, s.subsidyTotal]));
+    expect(deducted).toEqual({
+      "preset-baseline": 0,
+      "preset-high-performance": 0,
+      "preset-high-perf-solar-battery": 200_000,
+      user: 200_000,
+    });
   });
 
   it("returns the assumptions snapshot", () => {

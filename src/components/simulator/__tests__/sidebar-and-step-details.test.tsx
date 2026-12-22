@@ -8,6 +8,7 @@ import { TrailSidebar } from "../TrailSidebar";
 import { ToastHost, TOAST_DURATION_MS } from "../ToastHost";
 import { RenovationStep } from "../steps/RenovationStep";
 import { BuildingStep } from "../steps/BuildingStep";
+import { EconomyStep } from "../steps/EconomyStep";
 import { ResultsStep } from "../steps/ResultsStep";
 import { SimulatorApp } from "../SimulatorApp";
 import { ShareUrlButton } from "../results/ShareUrlButton";
@@ -153,7 +154,7 @@ describe("ResultsStep save action", () => {
 describe("InitialCostBreakdown subsidy row", () => {
   it("shows the subsidy as a deduction when one is applied and a dash when none", () => {
     const subsidy = SUBSIDIES.find((s) => s.id === "battery-doe")!;
-    const withSubsidy = { ...DEFAULT_INPUT, appliedSubsidyIds: [subsidy.id] };
+    const withSubsidy = { ...DEFAULT_INPUT, batteryCapacity: 7, appliedSubsidyIds: [subsidy.id] };
     const output = runSimulation(withSubsidy, buildAllScenarios(withSubsidy));
     render(<InitialCostBreakdown output={output} />);
     const row = screen.getByText("補助金（控除）").closest("tr")!;
@@ -164,6 +165,45 @@ describe("InitialCostBreakdown subsidy row", () => {
     const rows = screen.getAllByText("補助金（控除）").map((el) => el.closest("tr")!);
     expect(rows[rows.length - 1].textContent).toContain("—");
     unmount();
+  });
+
+  describe("closed programs", () => {
+    beforeEach(() => vi.useFakeTimers());
+    afterEach(() => vi.useRealTimers());
+    const input = {
+      ...DEFAULT_INPUT,
+      insulationPreset: "heat20-g2" as const,
+      solarCapacity: 5,
+      appliedSubsidyIds: ["mirai-eco-gx"],
+    };
+
+    it("names a deducted program from the day after its applications close", () => {
+      const output = runSimulation(input, buildAllScenarios(input));
+      vi.setSystemTime(new Date("2026-12-31T14:00:00Z"));
+      const open = render(<InitialCostBreakdown output={output} />);
+      expect(screen.queryByText(/受付が終了しています/)).toBeNull();
+      open.unmount();
+
+      vi.setSystemTime(new Date("2026-12-31T15:00:00Z"));
+      render(<InitialCostBreakdown output={output} />);
+      // Deducted in two scenarios, named once
+      const note = screen.getByText(/受付が終了しています/).textContent!;
+      expect(note.split("GX志向型住宅")).toHaveLength(2);
+    });
+
+    it("EconomyStep marks a closed program and keeps it selectable", () => {
+      useHousingStore.setState({ input: { ...input, appliedSubsidyIds: [] } });
+      vi.setSystemTime(new Date("2026-12-31T14:00:00Z"));
+      const open = render(<EconomyStep onNext={() => {}} onBack={() => {}} />);
+      expect(screen.queryByText(/受付終了（2026-12-31）/)).toBeNull();
+      open.unmount();
+
+      vi.setSystemTime(new Date("2027-01-01T03:00:00Z"));
+      render(<EconomyStep onNext={() => {}} onBack={() => {}} />);
+      expect(screen.getAllByText(/受付終了（2026-12-31）/)).toHaveLength(3);
+      fireEvent.click(screen.getByRole("checkbox", { name: /GX志向型住宅/ }));
+      expect(useHousingStore.getState().input.appliedSubsidyIds).toEqual(["mirai-eco-gx"]);
+    });
   });
 });
 

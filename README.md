@@ -27,7 +27,7 @@ npm run dev
 - `solarIrradiance.ts` … 地域別の年間日射量（NEDO 公開値ベース）
 - `insulationPresets.ts` … 省エネ基準・ZEH・HEAT20 G1/G2/G3 の UA・C 値
 - `equipment.ts` … エアコン COP / エコキュート COP / ガス給湯効率
-- `subsidies.ts` … 代表的な国の補助金（`lastUpdated` 必須。寒冷地の加算は `coldRegionAmount`、併用できない国の新築補助は `exclusiveGroup` で1つだけ適用）
+- `subsidies.ts` … 代表的な国の補助金（`lastUpdated` 必須。寒冷地の加算は `coldRegionAmount`、併用できない国の新築補助は `exclusiveGroup` で1つだけ適用、申請受付の最終日は `applicationsCloseOn`。翌日から画面に「受付終了」と表示）
 
 ## 注意
 

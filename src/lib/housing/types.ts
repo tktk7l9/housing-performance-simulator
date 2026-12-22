@@ -229,6 +229,8 @@ export interface SubsidyMaster {
   requiredInsulation?: InsulationPresetId;
   /** Auto-match condition: solar required */
   requiresSolar?: boolean;
+  /** Auto-match condition: a battery required (kWh, minimum capacity) */
+  requiredBatteryKwh?: number;
   /** Auto-match condition: the simulation modes it applies to (both if unspecified) */
   modes?: SimulationMode[];
   /** Eligible regions (nationwide if unspecified) */
@@ -240,6 +242,11 @@ export interface SubsidyMaster {
    * Only one per group is applied; the UI unticks the others.
    */
   exclusiveGroup?: string;
+  /**
+   * Last day applications are accepted, YYYY-MM-DD in Japan time. From the next day on the UI marks
+   * the program as closed. The amount can still be applied as a reference for a later program.
+   */
+  applicationsCloseOn?: string;
   lastUpdated: string; // YYYY-MM-DD
   source: string;
 }
