@@ -63,21 +63,15 @@ export const metadata: Metadata = {
     address: false,
     email: false,
   },
+  // No title or description: every page inherits this object, and with them set each page was
+  // shared as the home page. Next fills in the page's own and resolves "./" to its path.
   openGraph: {
     type: "website",
     locale: "ja_JP",
-    url: SITE_URL,
+    url: "./",
     siteName: TITLE,
-    title: `${TITLE} — ${TAGLINE}`,
-    description:
-      "断熱・気密・太陽光・蓄電池の選択を、初期費用と長期ランニングコストの両面から中立的に比較。",
   },
-  twitter: {
-    card: "summary_large_image",
-    title: `${TITLE} — ${TAGLINE}`,
-    description:
-      "断熱・気密・太陽光・蓄電池の選択を、初期費用と長期ランニングコストの両面から中立的に比較。",
-  },
+  twitter: { card: "summary_large_image" },
   robots: {
     index: true,
     follow: true,

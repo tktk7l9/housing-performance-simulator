@@ -130,6 +130,14 @@ describe("RootLayout", () => {
     expect(String(metadata.metadataBase)).toMatch(/^https:\/\//);
   });
 
+  it("metadata: each page is shared under its own title and URL, not the home page's", () => {
+    expect(metadata.openGraph?.url).toBe("./");
+    for (const card of [metadata.openGraph, metadata.twitter]) {
+      expect(card).not.toHaveProperty("title");
+      expect(card).not.toHaveProperty("description");
+    }
+  });
+
   it("viewport: device width and light/dark theme colours", () => {
     expect(viewport.width).toBe("device-width");
     expect(viewport.themeColor).toHaveLength(2);
