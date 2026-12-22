@@ -2,7 +2,15 @@ import { describe, it, expect } from "vitest";
 import { calcSolar } from "../solar";
 import { calcSelfConsumption } from "../battery";
 import { calcAnnualCo2 } from "../co2";
-import { matchSubsidies, subsidyAmount, toggleSubsidyId, totalSubsidyAmount } from "../subsidy";
+import {
+  closedAppliedSubsidies,
+  isApplicationClosed,
+  matchSubsidies,
+  subsidyAmount,
+  todayInJapan,
+  toggleSubsidyId,
+  totalSubsidyAmount,
+} from "../subsidy";
 import { SUBSIDIES } from "../data/subsidies";
 import {
   buildHighPerformanceScenario,
@@ -139,9 +147,11 @@ describe("calcAnnualCo2", () => {
 });
 
 describe("matchSubsidies / totalSubsidyAmount", () => {
-  it("the battery subsidy (no requirements) matches the default input", () => {
-    const r = matchSubsidies(baseInput({ solarCapacity: 0 }));
-    expect(r.find((s) => s.id === "battery-doe")).toBeDefined();
+  it("the battery subsidy needs a battery of 3 kWh or more", () => {
+    const ids = (batteryCapacity: number) => matchSubsidies(baseInput({ batteryCapacity })).map((s) => s.id);
+    expect(ids(0)).not.toContain("battery-doe");
+    expect(ids(2.9)).not.toContain("battery-doe");
+    expect(ids(3)).toContain("battery-doe");
   });
 
   it("matches when the insulation (ZEH or better) and solar requirements are met", () => {
@@ -171,7 +181,9 @@ describe("matchSubsidies / totalSubsidyAmount", () => {
   });
 
   it("the new-build programs do not match a renovation; the battery subsidy does", () => {
-    const r = matchSubsidies(baseInput({ mode: "renovation", insulationPreset: "heat20-g3", solarCapacity: 5 }));
+    const r = matchSubsidies(
+      baseInput({ mode: "renovation", insulationPreset: "heat20-g3", solarCapacity: 5, batteryCapacity: 7 }),
+    );
     expect(r.map((s) => s.id)).toEqual(["battery-doe"]);
   });
 
@@ -187,14 +199,14 @@ describe("matchSubsidies / totalSubsidyAmount", () => {
   });
 
   it("totalSubsidyAmount sums the applied IDs, counting only the largest national new-build subsidy", () => {
-    const input = baseInput({ insulationPreset: "heat20-g2", solarCapacity: 5, region: 6 });
+    const input = baseInput({ insulationPreset: "heat20-g2", solarCapacity: 5, batteryCapacity: 7, region: 6 });
     const total = totalSubsidyAmount(input, ["zeh", "mirai-eco-gx", "mirai-eco-zeh", "battery-doe"]);
     expect(total).toBe(1_100_000 + 200_000);
     expect(totalSubsidyAmount(input, ["zeh", "battery-doe"])).toBe(450_000 + 200_000);
   });
 
   it("ignores applied IDs the current spec does not match", () => {
-    const input = baseInput({ insulationPreset: "energy-saving", solarCapacity: 0 });
+    const input = baseInput({ insulationPreset: "energy-saving", solarCapacity: 0, batteryCapacity: 7 });
     expect(totalSubsidyAmount(input, ["mirai-eco-gx", "battery-doe"])).toBe(200_000);
   });
 
@@ -203,6 +215,32 @@ describe("matchSubsidies / totalSubsidyAmount", () => {
     expect(toggleSubsidyId(["mirai-eco-gx"], "battery-doe")).toEqual(["mirai-eco-gx", "battery-doe"]);
     expect(toggleSubsidyId(["mirai-eco-gx", "battery-doe"], "mirai-eco-gx")).toEqual(["battery-doe"]);
     expect(toggleSubsidyId(["kodomo-eco"], "zeh")).toEqual(["kodomo-eco", "zeh"]);
+  });
+
+  it("a program is open through its closing day and closed from the next day", () => {
+    const s = { applicationsCloseOn: "2026-12-31" };
+    expect(isApplicationClosed(s, "2026-12-31")).toBe(false);
+    expect(isApplicationClosed(s, "2027-01-01")).toBe(true);
+    expect(isApplicationClosed({}, "2099-01-01")).toBe(false);
+  });
+
+  it("todayInJapan changes at midnight in Japan, not in UTC", () => {
+    expect(todayInJapan(new Date("2026-12-31T14:59:59Z"))).toBe("2026-12-31");
+    expect(todayInJapan(new Date("2026-12-31T15:00:00Z"))).toBe("2027-01-01");
+  });
+
+  it("closedAppliedSubsidies lists only ticked, matching programs whose applications are over", () => {
+    const input = baseInput({
+      insulationPreset: "heat20-g2",
+      solarCapacity: 5,
+      batteryCapacity: 7,
+      appliedSubsidyIds: ["mirai-eco-gx", "battery-doe"],
+    });
+    const ids = (today: string) => closedAppliedSubsidies(input, today).map((s) => s.id);
+    expect(ids("2026-05-29")).toEqual([]);
+    expect(ids("2026-12-31")).toEqual(["battery-doe"]);
+    expect(ids("2027-01-01")).toEqual(["mirai-eco-gx", "battery-doe"]);
+    expect(closedAppliedSubsidies({ ...input, batteryCapacity: 0 }, "2026-12-31")).toEqual([]);
   });
 
   it("returns zero for empty ids", () => {
