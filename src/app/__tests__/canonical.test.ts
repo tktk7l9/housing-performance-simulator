@@ -45,6 +45,11 @@ describe("canonical URLs", () => {
     );
   });
 
+  it("describes the simulator screen itself instead of repeating the site's description", () => {
+    expect(simulatorMetadata.description).toMatch(/入力して/);
+    expect(simulatorMetadata.description).not.toBe(rootMetadata.description);
+  });
+
   it("keeps per-user share links out of the index, without a conflicting canonical", () => {
     expect(shareMetadata.robots).toEqual({ index: false, follow: true });
     expect(shareMetadata.alternates).toBeUndefined();
