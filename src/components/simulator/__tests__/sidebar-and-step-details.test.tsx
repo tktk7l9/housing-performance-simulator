@@ -38,7 +38,7 @@ vi.mock("@react-pdf/renderer", () => ({
   View: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
   StyleSheet: { create: (s: object) => s },
   pdf: () => ({ toBlob: () => Promise.resolve(new Blob()) }),
-  Font: { register: () => {} },
+  Font: { register: () => {}, registerHyphenationCallback: () => {} },
 }));
 
 vi.mock("next/link", () => ({

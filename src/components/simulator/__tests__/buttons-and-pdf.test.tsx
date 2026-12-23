@@ -28,7 +28,7 @@ vi.mock("@react-pdf/renderer", () => {
     View: factory("view"),
     StyleSheet: { create: (s: object) => s },
     pdf: () => ({ toBlob }),
-    Font: { register: () => {} },
+    Font: { register: () => {}, registerHyphenationCallback: () => {} },
   };
 });
 
