@@ -9,6 +9,8 @@
 // Version history:
 //   v1 … initial build (new build only)
 //   v2 … added mode (new-build|renovation) and renovation input
+//   v3 … added sellPriceFitEarly (two-step FIT price) and includeUpkeep. Older data keeps its results: the first
+//        years use its single FIT price, and upkeep is not counted
 
 import type {
   AgeBracket,
@@ -26,7 +28,7 @@ import type {
   WindowSpecId,
 } from "./types";
 
-export const CURRENT_SCHEMA_VERSION = 2;
+export const CURRENT_SCHEMA_VERSION = 3;
 
 /** Envelope used when saving and sharing */
 export interface InputEnvelope {
@@ -57,7 +59,8 @@ const FALLBACK = {
   hems: false,
   electricityPriceBuy: 32,
   gasPrice: 200,
-  sellPriceFit: 15,
+  sellPriceFitEarly: 24,
+  sellPriceFit: 8.3,
   sellPricePostFit: 8,
   electricityRise: "moderate" as ElectricityRiseScenario,
 };
@@ -199,9 +202,11 @@ export function sanitizeInput(raw: unknown): HousingInput {
 
     electricityPriceBuy: num(r.electricityPriceBuy, FALLBACK.electricityPriceBuy, 5, 200),
     gasPrice: num(r.gasPrice, FALLBACK.gasPrice, 50, 1000),
+    sellPriceFitEarly: num(r.sellPriceFitEarly ?? r.sellPriceFit, FALLBACK.sellPriceFitEarly, 0, 100),
     sellPriceFit: num(r.sellPriceFit, FALLBACK.sellPriceFit, 0, 100),
     sellPricePostFit: num(r.sellPricePostFit, FALLBACK.sellPricePostFit, 0, 100),
     electricityRise: pickEnum(r.electricityRise, RISES, FALLBACK.electricityRise),
+    includeUpkeep: bool(r.includeUpkeep, false),
     appliedSubsidyIds,
 
     renovation: sanitizeRenovation(r.renovation),

@@ -26,9 +26,11 @@ function baseInput(overrides: Partial<HousingInput> = {}): HousingInput {
     hems: false,
     electricityPriceBuy: 32,
     gasPrice: 200,
+    sellPriceFitEarly: 15,
     sellPriceFit: 15,
     sellPricePostFit: 8,
     electricityRise: "moderate",
+    includeUpkeep: false,
     appliedSubsidyIds: [],
     ...overrides,
   };
@@ -278,6 +280,18 @@ describe("envelope", () => {
     expect(r).not.toBeNull();
     expect(r?.floorArea).toBe(100);
     expect(r?.region).toBe(5);
+  });
+
+  it("keeps the results of data saved before the two-step FIT price and the upkeep costs", () => {
+    const r = unwrapEnvelope({ schemaVersion: 2, input: { sellPriceFit: 15 } })!;
+    expect(r.sellPriceFitEarly).toBe(15);
+    expect(r.sellPriceFit).toBe(15);
+    expect(r.includeUpkeep).toBe(false);
+  });
+
+  it("reads back both FIT prices and the upkeep choice", () => {
+    const r = unwrapEnvelope(makeEnvelope({ ...baseInput(), sellPriceFitEarly: 24, sellPriceFit: 8.3, includeUpkeep: true }))!;
+    expect([r.sellPriceFitEarly, r.sellPriceFit, r.includeUpkeep]).toEqual([24, 8.3, true]);
   });
 
   it("returns null for null and non-objects", () => {

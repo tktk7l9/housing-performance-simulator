@@ -64,6 +64,22 @@ const RISE_VALUES: Record<ElectricityRiseScenario, { rate: number; label: string
   steep: { rate: 5, label: "+5%/年" },
 };
 
+/** "24→8.3 円/kWh", or one price when both steps are the same */
+function fitLabel({ sellPriceFitEarly: early, sellPriceFit: late }: HousingInput): string {
+  return `${early === late ? late : `${early}→${late}`} 円/kWh`;
+}
+
+/** Moves both steps of the FIT price by the same amount */
+function shiftFit(input: HousingInput, by: number): { input: HousingInput; label: string } {
+  const shift = (price: number) => Math.max(0, Number((price + by).toFixed(1)));
+  const shifted = {
+    ...input,
+    sellPriceFitEarly: shift(input.sellPriceFitEarly),
+    sellPriceFit: shift(input.sellPriceFit),
+  };
+  return { input: shifted, label: fitLabel(shifted) };
+}
+
 const PARAMS: ParamSpec[] = [
   {
     key: "electricityPrice",
@@ -114,15 +130,9 @@ const PARAMS: ParamSpec[] = [
   {
     key: "sellPriceFit",
     label: "FIT 売電単価",
-    center: (i) => ({ value: i.sellPriceFit, label: `${i.sellPriceFit} 円/kWh` }),
-    low: (i) => {
-      const v = Math.max(0, i.sellPriceFit - 5);
-      return { input: { ...i, sellPriceFit: v }, label: `${v} 円/kWh` };
-    },
-    high: (i) => {
-      const v = i.sellPriceFit + 5;
-      return { input: { ...i, sellPriceFit: v }, label: `${v} 円/kWh` };
-    },
+    center: (i) => ({ value: i.sellPriceFit, label: fitLabel(i) }),
+    low: (i) => shiftFit(i, -5),
+    high: (i) => shiftFit(i, 5),
   },
   {
     key: "livingYears",

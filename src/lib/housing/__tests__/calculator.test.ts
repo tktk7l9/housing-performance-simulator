@@ -24,9 +24,11 @@ function baseInput(overrides: Partial<HousingInput> = {}): HousingInput {
     hems: false,
     electricityPriceBuy: 32,
     gasPrice: 200,
+    sellPriceFitEarly: 15,
     sellPriceFit: 15,
     sellPricePostFit: 8,
     electricityRise: "moderate",
+    includeUpkeep: false,
     appliedSubsidyIds: [],
     ...overrides,
   };
@@ -116,12 +118,74 @@ describe("runSimulation: new-build mode", () => {
     expect(user.annualHotWaterGas).toBeGreaterThan(0);
   });
 
-  it("applies the post-FIT (卒FIT) price after the FIT period (year >= 10)", () => {
-    const input = baseInput({ solarCapacity: 5, livingYears: 15, sellPriceFit: 20, sellPricePostFit: 5 });
+  it("sells at the early FIT price for 4 years, at the later one up to year 10, then at the post-FIT price", () => {
+    const input = baseInput({
+      solarCapacity: 5,
+      livingYears: 15,
+      electricityRise: "flat",
+      sellPriceFitEarly: 24,
+      sellPriceFit: 8.3,
+      sellPricePostFit: 7,
+    });
     const out = runSimulation(input, [buildUserScenario(input)]);
     const user = out.scenarios.find((s) => s.scenarioId === "user")!;
-    // The post-FIT (卒FIT) switch effect is continuous but is reflected in yearCost
-    expect(user.yearly[11].energyCost).not.toBe(user.yearly[0].energyCost);
+    const surplusKwh = user.firstYearSellRevenue / 24;
+    const costs = user.yearly.map((y) => y.energyCost);
+    expect(new Set(costs.slice(0, 4)).size).toBe(1);
+    expect(new Set(costs.slice(4, 10)).size).toBe(1);
+    expect(new Set(costs.slice(10)).size).toBe(1);
+    expect(costs[4] - costs[3]).toBeCloseTo(surplusKwh * (24 - 8.3), 6);
+    expect(costs[10] - costs[9]).toBeCloseTo(surplusKwh * (8.3 - 7), 6);
+  });
+
+  it("adds inspections and replacements to the cumulative cost, not to the utility cost", () => {
+    const spec = { solarCapacity: 5, batteryCapacity: 7, livingYears: 30 };
+    const pick = (includeUpkeep: boolean) => {
+      const input = baseInput({ ...spec, includeUpkeep });
+      return runSimulation(input, [buildUserScenario(input)]).scenarios.find((s) => s.scenarioId === "user")!;
+    };
+    const without = pick(false);
+    const withUpkeep = pick(true);
+    // 7 inspections (years 4..28), one power conditioner and one battery after 15 years
+    expect(withUpkeep.upkeepTotal).toBeCloseTo(7 * 38_000 + 384_000 + 7 * 180_000, 6);
+    expect(withUpkeep.yearly[15].upkeepCost).toBeCloseTo(384_000 + 7 * 180_000, 6);
+    expect(withUpkeep.cumulativeTotal - without.cumulativeTotal).toBeCloseTo(withUpkeep.upkeepTotal, 6);
+    expect(withUpkeep.yearly.map((y) => y.energyCost)).toEqual(without.yearly.map((y) => y.energyCost));
+    expect(without.upkeepTotal).toBe(0);
+  });
+
+  it("counts no upkeep for the baseline, which has neither solar nor a battery", () => {
+    const input = baseInput({ solarCapacity: 5, batteryCapacity: 7, includeUpkeep: true });
+    const out = runSimulation(input, [buildUserScenario(input)]);
+    expect(out.scenarios.find((s) => s.scenarioId === "preset-baseline")!.upkeepTotal).toBe(0);
+  });
+
+  it("puts the payback at the point where the cumulative costs cross", () => {
+    const input = baseInput({ solarCapacity: 5, livingYears: 30 });
+    const out = runSimulation(input, [buildUserScenario(input)]);
+    const user = out.scenarios.find((s) => s.scenarioId === "user")!;
+    const baseline = out.scenarios.find((s) => s.scenarioId === "preset-baseline")!;
+    const payback = out.paybackYears["user"];
+    const after = (years: number) =>
+      years === 0
+        ? user.initialCostNet - baseline.initialCostNet
+        : user.yearly[years - 1].cumulative - baseline.yearly[years - 1].cumulative;
+    const whole = Math.floor(payback);
+    expect(after(whole)).toBeGreaterThan(0);
+    expect(after(whole + 1)).toBeLessThanOrEqual(0);
+    // On the line between the two year ends the difference is zero at the payback point
+    expect(after(whole) + (after(whole + 1) - after(whole)) * (payback - whole)).toBeCloseTo(0, 3);
+  });
+
+  it("does not call it paid back while a later replacement still pushes the cost above the baseline", () => {
+    const input = baseInput({ solarCapacity: 5, batteryCapacity: 15, livingYears: 40, electricityRise: "steep" });
+    const paybackOf = (includeUpkeep: boolean) => {
+      const i = { ...input, includeUpkeep };
+      return runSimulation(i, [buildUserScenario(i)]).paybackYears["user"];
+    };
+    const without = paybackOf(false);
+    expect(Number.isFinite(without)).toBe(true);
+    expect(paybackOf(true)).toBeGreaterThan(without);
   });
 
   it("HEMS cuts other appliance use by 5% and raises initial cost", () => {

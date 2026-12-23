@@ -46,6 +46,12 @@ export function ResultPdfDocument({ output }: { output: SimulationOutput }) {
                   <Text>1年目 光熱費</Text>
                   <Text>{formatY(s.firstYearEnergyCost)}</Text>
                 </View>
+                {s.upkeepTotal > 0 && (
+                  <View style={styles.row}>
+                    <Text>点検・交換（{output.inputAtCalc.livingYears}年分）</Text>
+                    <Text>{formatY(s.upkeepTotal)}</Text>
+                  </View>
+                )}
                 <View style={styles.row}>
                   <Text>{output.inputAtCalc.livingYears}年累計</Text>
                   <Text>{formatY(s.cumulativeTotal)}</Text>
@@ -88,14 +94,21 @@ export function ResultPdfDocument({ output }: { output: SimulationOutput }) {
             <Text>{output.assumptions.solarLossFactor}</Text>
           </View>
           <View style={styles.row}>
-            <Text>FIT 期間</Text>
-            <Text>{output.assumptions.fitYears} 年</Text>
+            <Text>売電単価</Text>
+            <Text>
+              {output.assumptions.fitEarlyYears}年目まで {output.inputAtCalc.sellPriceFitEarly} 円、
+              {output.assumptions.fitYears}年目まで {output.inputAtCalc.sellPriceFit} 円、その後{" "}
+              {output.inputAtCalc.sellPricePostFit} 円/kWh
+            </Text>
           </View>
         </View>
 
         <Text style={styles.caveat}>
           ※ 本ツールは特定のメーカー・商品を推奨しません。実際の光熱費は気象・生活パターン・実機効率により変動します。
-          太陽光パワコン・蓄電池の交換費用は試算に未計上です。本試算は意思決定の比較材料としてご利用ください。
+          {output.inputAtCalc.includeUpkeep
+            ? "太陽光の点検とパワコンの交換、蓄電池の交換の費用を、いまの価格で累計に入れています。"
+            : "太陽光の点検とパワコンの交換、蓄電池の交換の費用は累計に入れていません。"}
+          本試算は意思決定の比較材料としてご利用ください。
         </Text>
       </Page>
     </Document>

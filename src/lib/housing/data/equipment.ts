@@ -73,8 +73,12 @@ export const HEATING_OPTIONS: Record<HeatingId, HeatingData> = {
   },
 };
 
-/** Solar, yen/kW (midpoint of the typical range including mounts, power conditioner and installation) */
-export const SOLAR_COST_PER_KW = 240_000;
+/**
+ * Solar, yen/kW including mounts, power conditioner and installation: average of new-build systems installed in
+ * 2025 (METI procurement price committee opinion, 2026-02-05,
+ * https://www.meti.go.jp/shingikai/santeii/pdf/20260205_1.pdf)
+ */
+export const SOLAR_COST_PER_KW = 289_000;
 /** Battery, yen/kWh */
 export const BATTERY_COST_PER_KWH = 180_000;
 /** HEMS full set, yen */
@@ -83,5 +87,12 @@ export const HEMS_COST = 200_000;
 /** Other appliances, assumed kWh/person/year */
 export const OTHER_KWH_PER_PERSON_YEAR = 1200;
 
-/** For solar and battery replacement timing and cost, this MVP counts only the initial cost.
- *  Replacement costs during the period are disclosed as "not included" in AssumptionsPanel. */
+// Upkeep of solar and batteries over the years (src/lib/housing/upkeep.ts). The two solar figures come from the
+// same METI opinion: an inspection every 3-5 years at about 38,000 yen, and one power conditioner replacement in
+// 20 years at about 384,000 yen for a 5kW system.
+export const SOLAR_INSPECTION_COST = 38_000;
+export const SOLAR_INSPECTION_EVERY_YEARS = 4;
+export const POWER_CONDITIONER_COST_PER_KW = 384_000 / 5;
+export const POWER_CONDITIONER_EVERY_YEARS = 15;
+/** Batteries are assumed to be replaced at today's price; typical warranties run 10-15 years. */
+export const BATTERY_EVERY_YEARS = 15;

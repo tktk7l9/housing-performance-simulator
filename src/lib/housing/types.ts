@@ -119,12 +119,16 @@ export interface HousingInput {
   electricityPriceBuy: number;
   /** Gas price yen/m³ (when used) */
   gasPrice: number;
-  /** FIT feed-in unit price yen/kWh */
+  /** FIT feed-in unit price for the first 4 years, yen/kWh */
+  sellPriceFitEarly: number;
+  /** FIT feed-in unit price from year 5 to year 10, yen/kWh */
   sellPriceFit: number;
   /** Post-FIT (卒FIT) feed-in unit price yen/kWh */
   sellPricePostFit: number;
   /** Electricity price rise scenario */
   electricityRise: ElectricityRiseScenario;
+  /** Whether to count the upkeep of solar and batteries (inspections, replacements) */
+  includeUpkeep: boolean;
   /** List of subsidy IDs to apply */
   appliedSubsidyIds: string[];
 
@@ -174,10 +178,13 @@ export interface ScenarioResult {
   /** Year 1: feed-in revenue, yen */
   firstYearSellRevenue: number;
 
+  /** Upkeep of solar and batteries over the years of residence, yen (0 when not counted) */
+  upkeepTotal: number;
+
   /** Yearly cash flow (per year, first year = index 0) */
   yearly: YearlyEntry[];
 
-  /** 30-year (or livingYears) cumulative cost, yen = net initial cost + Σ annual utility cost */
+  /** 30-year (or livingYears) cumulative cost, yen = net initial cost + Σ (annual utility cost + upkeep) */
   cumulativeTotal: number;
 
   /** CO2 reduction (vs. standard) kg/year — 0 for the standard scenario */
@@ -189,6 +196,7 @@ export interface ScenarioResult {
 export interface YearlyEntry {
   year: number; // 0..livingYears-1
   energyCost: number; // Utility cost for the year (after subtracting feed-in revenue)
+  upkeepCost: number; // Inspections and replacements of solar and batteries that fall in the year
   cumulative: number; // Cumulative total up to this year (including net initial cost)
 }
 
@@ -197,7 +205,10 @@ export interface SimulationOutput {
   scenarios: ScenarioResult[];
   /** Comparison baseline = id of the standard spec scenario */
   baselineId: string;
-  /** Payback years map scenarioId -> years (Infinity means never pays back) */
+  /**
+   * Payback years map scenarioId -> years: from then on the scenario stays cheaper than the baseline until the
+   * end of the period (Infinity means it does not)
+   */
   paybackYears: Record<string, number>;
   /** Snapshot of the assumptions used in the calculation */
   assumptions: AssumptionSnapshot;
@@ -216,6 +227,8 @@ export interface AssumptionSnapshot {
   electricityRisePercent: number;
   /** FIT period, years */
   fitYears: number;
+  /** Years at the start of the FIT period with the higher feed-in price */
+  fitEarlyYears: number;
 }
 
 export interface SubsidyMaster {

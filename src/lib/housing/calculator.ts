@@ -18,11 +18,12 @@ import { calcSelfConsumption } from "./battery";
 import { calcInitialCost } from "./cost";
 import { totalSubsidyAmount } from "./subsidy";
 import { calcAnnualCo2 } from "./co2";
-import { OTHER_KWH_PER_PERSON_YEAR, SOLAR_COST_PER_KW } from "./data/equipment";
+import { upkeepCostInYear, upkeepItems } from "./upkeep";
+import { OTHER_KWH_PER_PERSON_YEAR } from "./data/equipment";
 import {
   ELECTRICITY_RISE_RATES,
+  FIT_EARLY_YEARS,
   FIT_YEARS,
-  GAS_KWH_PER_M3,
 } from "./data/electricityPlans";
 import {
   CO2_EMISSION_FACTOR_ELECTRICITY,
@@ -36,6 +37,12 @@ const RENOVATION_BASELINE_ID = "renovation-as-is";
 
 function baselineIdFor(input: HousingInput): string {
   return input.mode === "renovation" ? RENOVATION_BASELINE_ID : NEW_BUILD_BASELINE_ID;
+}
+
+/** Feed-in price of a year (0-based): a higher price at the start of the FIT period, then the post-FIT price */
+function sellPriceInYear(input: HousingInput, year: number): number {
+  if (year < FIT_EARLY_YEARS) return input.sellPriceFitEarly;
+  return year < FIT_YEARS ? input.sellPriceFit : input.sellPricePostFit;
 }
 
 /** One-off calculation of a single scenario */
@@ -66,23 +73,26 @@ function calcOneScenario(input: HousingInput, scenarioId: string, scenarioName: 
   // Year-1 utility cost
   const electricityCost = buyKwhAfterEneFarm * input.electricityPriceBuy;
   const gasCost = hw.gasM3 * input.gasPrice;
-  const sellRevenueY1 = surplusKwh * input.sellPriceFit;
+  const sellRevenueY1 = surplusKwh * sellPriceInYear(input, 0);
   const firstYearEnergyCost = electricityCost + gasCost - sellRevenueY1;
 
   // Yearly cash flow
   const riseRate = ELECTRICITY_RISE_RATES[input.electricityRise] / 100;
   const years = Math.max(1, input.livingYears);
   const yearly: YearlyEntry[] = [];
+  const upkeep = upkeepItems(input);
   let cumulative = initialCostNet;
+  let upkeepTotal = 0;
   for (let y = 0; y < years; y++) {
     const priceFactor = Math.pow(1 + riseRate, y);
     const buyCost = buyKwhAfterEneFarm * input.electricityPriceBuy * priceFactor;
     const gasCostY = hw.gasM3 * input.gasPrice * priceFactor;
-    const sellPrice = y < FIT_YEARS ? input.sellPriceFit : input.sellPricePostFit;
-    const sellRev = surplusKwh * sellPrice;
+    const sellRev = surplusKwh * sellPriceInYear(input, y);
     const yearCost = buyCost + gasCostY - sellRev;
-    cumulative += yearCost;
-    yearly.push({ year: y, energyCost: yearCost, cumulative });
+    const upkeepCost = upkeepCostInYear(upkeep, y);
+    upkeepTotal += upkeepCost;
+    cumulative += yearCost + upkeepCost;
+    yearly.push({ year: y, energyCost: yearCost, upkeepCost, cumulative });
   }
 
   // CO2: derived as the difference from the standard scenario, so return absolute annual CO2 here and diff later
@@ -103,11 +113,30 @@ function calcOneScenario(input: HousingInput, scenarioId: string, scenarioName: 
     selfConsumptionRate: sc.selfConsumptionRate,
     firstYearEnergyCost,
     firstYearSellRevenue: sellRevenueY1,
+    upkeepTotal,
     yearly,
     cumulativeTotal: cumulative,
     annualCo2Reduction: -annualCo2, // tmp: store -annualCo2; baseline subtraction comes later
     cumulativeCo2Reduction: 0,
   };
+}
+
+/**
+ * Years until the scenario is cheaper than the baseline for good. The last crossing counts, not the first: a
+ * battery replacement or the lower feed-in price can push a scenario above the baseline again.
+ */
+function paybackYearsOf(scenario: ScenarioResult, baseline: ScenarioResult): number {
+  // diffs[n] = scenario minus baseline after n years (n = 0: the net initial cost)
+  const diffs = [
+    scenario.initialCostNet - baseline.initialCostNet,
+    ...scenario.yearly.map((entry, i) => entry.cumulative - baseline.yearly[i].cumulative),
+  ];
+  const lastAbove = diffs.findLastIndex((d) => d > 0);
+  if (lastAbove === -1) return 0;
+  if (lastAbove === diffs.length - 1) return Infinity;
+  // Linear interpolation within the year of the crossing
+  const above = diffs[lastAbove];
+  return lastAbove + above / (above - diffs[lastAbove + 1]);
 }
 
 /** Calculate multiple scenarios and embed the differences against baseline */
@@ -134,31 +163,9 @@ export function runSimulation(input: HousingInput, scenarios: Scenario[]): Simul
     r.initialCostDelta = r.initialCostNet - baseline.initialCostNet;
   }
 
-  // Payback years: the first year in which the scenario's cumulative total falls below baseline's
-  const paybackYears: Record<string, number> = {};
-  const baselineYearly = baseline.yearly;
-  for (const r of calculated) {
-    if (r.scenarioId === baseline.scenarioId) {
-      paybackYears[r.scenarioId] = 0;
-      continue;
-    }
-    let payback = Infinity;
-    for (let i = 0; i < r.yearly.length; i++) {
-      const diff = r.yearly[i].cumulative - baselineYearly[i].cumulative;
-      if (diff <= 0) {
-        // Find the crossing point with the previous year by linear interpolation
-        if (i === 0) {
-          payback = 0;
-        } else {
-          const prevDiff = r.yearly[i - 1].cumulative - baselineYearly[i - 1].cumulative;
-          const span = prevDiff - diff;
-          payback = i + (span === 0 ? 0 : -prevDiff / span);
-        }
-        break;
-      }
-    }
-    paybackYears[r.scenarioId] = payback;
-  }
+  const paybackYears = Object.fromEntries(
+    calculated.map((r) => [r.scenarioId, r === baseline ? 0 : paybackYearsOf(r, baseline)])
+  );
 
   const assumptions: AssumptionSnapshot = {
     co2EmissionFactorElectricity: CO2_EMISSION_FACTOR_ELECTRICITY,
@@ -167,9 +174,8 @@ export function runSimulation(input: HousingInput, scenarios: Scenario[]): Simul
     otherKwhPerPersonYear: OTHER_KWH_PER_PERSON_YEAR,
     electricityRisePercent: ELECTRICITY_RISE_RATES[input.electricityRise],
     fitYears: FIT_YEARS,
+    fitEarlyYears: FIT_EARLY_YEARS,
   };
-  void GAS_KWH_PER_M3; // referenced via hotWater module
-  void SOLAR_COST_PER_KW; // referenced via cost module
   return {
     inputAtCalc: input,
     scenarios: calculated,

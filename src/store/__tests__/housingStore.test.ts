@@ -2,6 +2,7 @@
  * @vitest-environment jsdom
  */
 import { describe, it, expect, beforeEach } from "vitest";
+import type { HousingInput } from "@/lib/housing/types";
 import {
   useHousingStore,
   DEFAULT_INPUT,
@@ -230,6 +231,19 @@ describe("housingStore", () => {
       expect(raw).toBeTruthy();
       const parsed = JSON.parse(raw!);
       expect(parsed.state.input.floorArea).toBe(175);
+    });
+
+    it("fills the fields added since the input was stored, without changing its results", async () => {
+      const stored: Partial<HousingInput> = { ...DEFAULT_INPUT, sellPriceFit: 15 };
+      delete stored.sellPriceFitEarly;
+      delete stored.includeUpkeep;
+      localStorage.setItem(
+        "housing-performance-simulator",
+        JSON.stringify({ version: 2, state: { input: stored, currentStep: 0, selectedScenarioIds: [], savedSimulations: [] } })
+      );
+      await useHousingStore.persist.rehydrate();
+      const { input } = useHousingStore.getState();
+      expect([input.sellPriceFitEarly, input.sellPriceFit, input.includeUpkeep]).toEqual([15, 15, false]);
     });
   });
 });

@@ -56,9 +56,11 @@ describe("share/encoder", () => {
     hems: true,
     electricityPriceBuy: 35,
     gasPrice: 220,
+    sellPriceFitEarly: 15,
     sellPriceFit: 15,
     sellPricePostFit: 8,
     electricityRise: "moderate",
+    includeUpkeep: false,
     appliedSubsidyIds: ["zeh"],
   };
 

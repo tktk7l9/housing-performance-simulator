@@ -100,6 +100,14 @@ export function ScenarioComparison({ output }: { output: SimulationOutput }) {
                 value={formatManYen(s.firstYearEnergyCost)}
                 size="sm"
               />
+              {s.upkeepTotal > 0 && (
+                <Stat
+                  label="点検・交換"
+                  hint={`${years}年分`}
+                  value={formatManYen(s.upkeepTotal)}
+                  size="sm"
+                />
+              )}
               {/* SHIG 1: omit comparisons that do not apply to the baseline instead of showing dashes */}
               {!isBaseline && (
                 <Stat

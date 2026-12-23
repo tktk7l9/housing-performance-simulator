@@ -5,6 +5,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Checkbox } from "@/components/ui/checkbox";
 import { useHousingStore } from "@/store/housingStore";
 import { isApplicationClosed, matchSubsidies, subsidyAmount, todayInJapan, toggleSubsidyId } from "@/lib/housing/subsidy";
+import { POWER_CONDITIONER_EVERY_YEARS, SOLAR_INSPECTION_EVERY_YEARS } from "@/lib/housing/data/equipment";
 import { Field } from "../Field";
 import { StepShell } from "../StepShell";
 import type { ElectricityRiseScenario } from "@/lib/housing/types";
@@ -42,7 +43,16 @@ export function EconomyStep({ onNext, onBack }: { onNext: () => void; onBack: ()
             onValueChange={(n) => updateInput({ gasPrice: n })}
           />
         </Field>
-        <Field id="sellPriceFit" label="FIT 売電単価" unit="円/kWh" hint="設置から10年間">
+        <Field id="sellPriceFitEarly" label="FIT 売電単価（1〜4年目）" unit="円/kWh" hint="2026・2027年度に始めると24円">
+          <NumberInput
+            id="sellPriceFitEarly"
+            min={0}
+            value={input.sellPriceFitEarly}
+            unit="円/kWh"
+            onValueChange={(n) => updateInput({ sellPriceFitEarly: n })}
+          />
+        </Field>
+        <Field id="sellPriceFit" label="FIT 売電単価（5〜10年目）" unit="円/kWh" hint="2026・2027年度に始めると8.3円">
           <NumberInput
             id="sellPriceFit"
             min={0}
@@ -77,6 +87,22 @@ export function EconomyStep({ onNext, onBack }: { onNext: () => void; onBack: ()
           </SelectContent>
         </Select>
       </Field>
+
+      <label className="flex cursor-pointer items-start gap-3 rounded-md border p-3 hover:bg-muted/50">
+        <Checkbox
+          checked={input.includeUpkeep}
+          onChange={(e) => updateInput({ includeUpkeep: e.target.checked })}
+          aria-describedby="includeUpkeep-hint"
+          className="mt-0.5"
+        />
+        <span className="flex flex-col gap-1">
+          <span className="text-sm font-medium">太陽光と蓄電池の点検・交換の費用を入れる</span>
+          <span id="includeUpkeep-hint" className="text-xs text-muted-foreground">
+            点検は{SOLAR_INSPECTION_EVERY_YEARS}年ごと、パワコンと蓄電池の交換は{POWER_CONDITIONER_EVERY_YEARS}
+            年ごとに、いまの価格で行う前提です。
+          </span>
+        </span>
+      </label>
 
       <Field
         label="適用する補助金"

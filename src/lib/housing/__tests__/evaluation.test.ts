@@ -21,6 +21,7 @@ function makeScenario(id: string, name: string, opts: Partial<ScenarioResult> = 
     selfConsumptionRate: 0,
     firstYearEnergyCost: 0,
     firstYearSellRevenue: 0,
+    upkeepTotal: 0,
     yearly: [],
     cumulativeTotal: 0,
     annualCo2Reduction: 0,
@@ -60,9 +61,11 @@ function makeOutput(
       hems: false,
       electricityPriceBuy: 32,
       gasPrice: 200,
+      sellPriceFitEarly: 15,
       sellPriceFit: 15,
       sellPricePostFit: 8,
       electricityRise: "moderate",
+      includeUpkeep: false,
       appliedSubsidyIds: [],
     },
     scenarios: [
@@ -78,6 +81,7 @@ function makeOutput(
       otherKwhPerPersonYear: 1200,
       electricityRisePercent: 2,
       fitYears: 10,
+      fitEarlyYears: 4,
     },
   };
 }
@@ -103,9 +107,11 @@ function baseInput(overrides: Partial<HousingInput> = {}): HousingInput {
     hems: false,
     electricityPriceBuy: 32,
     gasPrice: 200,
+    sellPriceFitEarly: 15,
     sellPriceFit: 15,
     sellPricePostFit: 8,
     electricityRise: "moderate",
+    includeUpkeep: false,
     appliedSubsidyIds: [],
     ...overrides,
   };
