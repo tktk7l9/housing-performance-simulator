@@ -2,7 +2,7 @@
  * Fire event handlers inside the steps to raise Funcs coverage
  */
 import { describe, it, expect, beforeEach } from "vitest";
-import { render, screen, fireEvent, act } from "@testing-library/react";
+import { render, screen, fireEvent, act, within } from "@testing-library/react";
 import { BuildingStep } from "../steps/BuildingStep";
 import { EquipmentStep } from "../steps/EquipmentStep";
 import { EconomyStep } from "../steps/EconomyStep";
@@ -147,11 +147,20 @@ describe("EconomyStep interactions", () => {
     expect(useHousingStore.getState().input.gasPrice).toBe(180);
   });
 
-  it("changes the FIT sell price", () => {
+  it("changes the two FIT sell prices on their own", () => {
     render(<EconomyStep onNext={() => {}} onBack={() => {}} />);
-    const fit = screen.getByDisplayValue("15") as HTMLInputElement;
-    act(() => { fireEvent.change(fit, { target: { value: "20" } }); });
-    expect(useHousingStore.getState().input.sellPriceFit).toBe(20);
+    act(() => { fireEvent.change(screen.getByLabelText("FIT 売電単価（1〜4年目）"), { target: { value: "20" } }); });
+    act(() => { fireEvent.change(screen.getByLabelText("FIT 売電単価（5〜10年目）"), { target: { value: "9" } }); });
+    expect(useHousingStore.getState().input.sellPriceFitEarly).toBe(20);
+    expect(useHousingStore.getState().input.sellPriceFit).toBe(9);
+  });
+
+  it("counts the upkeep of solar and batteries unless it is unticked", () => {
+    render(<EconomyStep onNext={() => {}} onBack={() => {}} />);
+    const upkeep = screen.getByRole("checkbox", { name: /点検・交換の費用を入れる/ }) as HTMLInputElement;
+    expect(upkeep.checked).toBe(true);
+    act(() => { fireEvent.click(upkeep); });
+    expect(useHousingStore.getState().input.includeUpkeep).toBe(false);
   });
 
   it("changes the post-FIT (卒FIT) sell price", () => {
@@ -166,7 +175,7 @@ describe("EconomyStep interactions", () => {
       input: { ...DEFAULT_INPUT, solarCapacity: 5, insulationPreset: "heat20-g2" },
     });
     render(<EconomyStep onNext={() => {}} onBack={() => {}} />);
-    const checkboxes = screen.getAllByRole("checkbox");
+    const checkboxes = within(screen.getByRole("group", { name: "適用する補助金" })).getAllByRole("checkbox");
     if (checkboxes.length > 0) {
       act(() => { fireEvent.click(checkboxes[0]); });
       expect(useHousingStore.getState().input.appliedSubsidyIds.length).toBeGreaterThan(0);

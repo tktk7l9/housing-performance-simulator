@@ -4,10 +4,21 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/
 import type { SimulationOutput } from "@/lib/housing/types";
 import { REGIONS } from "@/lib/housing/data/regions";
 import { ANNUAL_HORIZONTAL_IRRADIANCE } from "@/lib/housing/data/solarIrradiance";
-import { WATER_HEATERS, HEATING_OPTIONS, SOLAR_COST_PER_KW, BATTERY_COST_PER_KWH } from "@/lib/housing/data/equipment";
+import {
+  BATTERY_COST_PER_KWH,
+  BATTERY_EVERY_YEARS,
+  HEATING_OPTIONS,
+  POWER_CONDITIONER_COST_PER_KW,
+  POWER_CONDITIONER_EVERY_YEARS,
+  SOLAR_COST_PER_KW,
+  SOLAR_INSPECTION_COST,
+  SOLAR_INSPECTION_EVERY_YEARS,
+  WATER_HEATERS,
+} from "@/lib/housing/data/equipment";
 
 export function AssumptionsPanel({ output }: { output: SimulationOutput }) {
   const a = output.assumptions;
+  const { sellPriceFitEarly, sellPriceFit, sellPricePostFit, includeUpkeep } = output.inputAtCalc;
   const region = REGIONS[output.inputAtCalc.region];
   const wh = WATER_HEATERS[output.inputAtCalc.waterHeater];
   const heat = HEATING_OPTIONS[output.inputAtCalc.heating];
@@ -20,12 +31,14 @@ export function AssumptionsPanel({ output }: { output: SimulationOutput }) {
           <ul className="space-y-1 text-sm text-muted-foreground">
             <li>居住年数: <span className="font-mono">{output.inputAtCalc.livingYears} 年</span></li>
             <li>電気代上昇率: <span className="font-mono">年 {a.electricityRisePercent}%</span></li>
-            <li>FIT 期間: <span className="font-mono">{a.fitYears} 年</span></li>
+            <li>
+              売電単価: <span className="font-mono">{a.fitEarlyYears} 年目まで {sellPriceFitEarly} 円、{a.fitYears} 年目まで {sellPriceFit} 円、その後 {sellPricePostFit} 円/kWh</span>
+            </li>
             <li>太陽光 損失係数: <span className="font-mono">{a.solarLossFactor}</span></li>
             <li>その他家電: <span className="font-mono">{a.otherKwhPerPersonYear} kWh/人/年</span></li>
             <li>CO2 係数 電力: <span className="font-mono">{a.co2EmissionFactorElectricity} kg-CO2/kWh</span></li>
             <li>CO2 係数 ガス: <span className="font-mono">{a.co2EmissionFactorGas} kg-CO2/m³</span></li>
-            <li>太陽光 単価: <span className="font-mono">{SOLAR_COST_PER_KW.toLocaleString()} 円/kW</span></li>
+            <li>太陽光 単価: <span className="font-mono">{SOLAR_COST_PER_KW.toLocaleString()} 円/kW</span>（2025年に設置した新築の平均。経済産業省 調達価格等算定委員会 2026年2月）</li>
             <li>蓄電池 単価: <span className="font-mono">{BATTERY_COST_PER_KWH.toLocaleString()} 円/kWh</span></li>
           </ul>
         </AccordionContent>
@@ -55,7 +68,17 @@ export function AssumptionsPanel({ output }: { output: SimulationOutput }) {
         <AccordionContent>
           <ul className="space-y-1.5 text-sm text-muted-foreground">
             <li>本ツールは特定メーカー・商品を推奨しません。機器カテゴリと公開効率値のみで試算しています。</li>
-            <li>太陽光のパワコン交換（10〜15年目）、蓄電池交換は本MVPでは未計上です。実比較ではこれらを差し引いてご判断ください。</li>
+            {includeUpkeep ? (
+              <li>
+                太陽光の点検（{SOLAR_INSPECTION_EVERY_YEARS}年ごとに {SOLAR_INSPECTION_COST.toLocaleString()} 円）、パワコンの交換（
+                {POWER_CONDITIONER_EVERY_YEARS}年ごとに {POWER_CONDITIONER_COST_PER_KW.toLocaleString()} 円/kW）、蓄電池の交換（{BATTERY_EVERY_YEARS}
+                年ごとに設置時と同じ価格）を累計に入れています。時期も価格も目安で、将来の値下がりは見込んでいません。
+              </li>
+            ) : (
+              <li>太陽光の点検とパワコンの交換、蓄電池の交換の費用は累計に入れていません。「経済条件」で入れられます。</li>
+            )}
+            <li>給湯器やエアコンの交換は、どの仕様でも必要になるため入れていません。</li>
+            <li>投資回収は、累計が基準を下回り、期間の終わりまで基準より安いままになる時点です。</li>
             <li>実際の光熱費は気象・生活パターン・実機効率で大きく変動します。本試算は意思決定の比較材料です。</li>
             <li>補助金は年度ごとに改訂されます。金額は2026年度の公募要領（2026-12-22確認）に基づく目安で、世帯の要件や申請期限があります。受付が終了した制度も参考として選べ、その旨を表示します。国の新築向け補助は1戸につき1つだけ適用します。最新の公募要領で確認してください。</li>
           </ul>

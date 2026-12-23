@@ -140,7 +140,7 @@ function generateHeadline(grade: Grade, mode: SimulationMode): string {
     case "S":
       return "標準仕様より大きく得。環境性能・自立性ともに高水準です。";
     case "A":
-      return "30 年スパンで明確に得。投資回収も早く、合理的な選択です。";
+      return "居住年数の全体で見て明確に得。投資回収も早く、合理的な選択です。";
     case "B":
       return "おおむね妥当な選択。仕様の追加や入替で経済性をさらに高められます。";
     case "C":

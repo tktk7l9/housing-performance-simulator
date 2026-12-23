@@ -43,9 +43,11 @@ function baseInput(overrides: Partial<HousingInput> = {}): HousingInput {
     hems: false,
     electricityPriceBuy: 32,
     gasPrice: 200,
+    sellPriceFitEarly: 15,
     sellPriceFit: 15,
     sellPricePostFit: 8,
     electricityRise: "moderate",
+    includeUpkeep: false,
     appliedSubsidyIds: [],
     ...overrides,
   };

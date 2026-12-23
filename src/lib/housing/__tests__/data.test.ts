@@ -8,7 +8,7 @@ import { RENOVATION_ITEMS, estimateOpenings } from "../data/renovationCosts";
 import { SUBSIDIES } from "../data/subsidies";
 import { CO2_EMISSION_FACTOR_ELECTRICITY, CO2_EMISSION_FACTOR_GAS } from "../data/co2";
 import { WATER_HEATERS, HEATING_OPTIONS, SOLAR_COST_PER_KW, BATTERY_COST_PER_KWH, HEMS_COST, OTHER_KWH_PER_PERSON_YEAR } from "../data/equipment";
-import { DEFAULT_ELECTRICITY_PRICE, DEFAULT_GAS_PRICE, DEFAULT_SELL_PRICE_FIT, DEFAULT_SELL_PRICE_POST_FIT, FIT_YEARS, ELECTRICITY_RISE_RATES, GAS_KWH_PER_M3 } from "../data/electricityPlans";
+import { DEFAULT_ELECTRICITY_PRICE, DEFAULT_GAS_PRICE, DEFAULT_SELL_PRICE_FIT, DEFAULT_SELL_PRICE_FIT_EARLY, DEFAULT_SELL_PRICE_POST_FIT, FIT_EARLY_YEARS, FIT_YEARS, ELECTRICITY_RISE_RATES, GAS_KWH_PER_M3 } from "../data/electricityPlans";
 
 describe("agePresets", () => {
   it("defines all four construction-age brackets", () => {
@@ -170,9 +170,11 @@ describe("subsidies / co2 / equipment / electricityPlans", () => {
   it("electricity plan constants", () => {
     expect(DEFAULT_ELECTRICITY_PRICE).toBe(32);
     expect(DEFAULT_GAS_PRICE).toBe(200);
-    expect(DEFAULT_SELL_PRICE_FIT).toBe(15);
+    expect(DEFAULT_SELL_PRICE_FIT_EARLY).toBe(24);
+    expect(DEFAULT_SELL_PRICE_FIT).toBe(8.3);
     expect(DEFAULT_SELL_PRICE_POST_FIT).toBe(8);
     expect(FIT_YEARS).toBe(10);
+    expect(FIT_EARLY_YEARS).toBe(4);
     expect(ELECTRICITY_RISE_RATES.flat).toBe(0);
     expect(ELECTRICITY_RISE_RATES.steep).toBeGreaterThan(ELECTRICITY_RISE_RATES.moderate);
     expect(GAS_KWH_PER_M3).toBeCloseTo(11, 0);

@@ -14,6 +14,7 @@ import {
   DEFAULT_ELECTRICITY_PRICE,
   DEFAULT_GAS_PRICE,
   DEFAULT_SELL_PRICE_FIT,
+  DEFAULT_SELL_PRICE_FIT_EARLY,
   DEFAULT_SELL_PRICE_POST_FIT,
 } from "@/lib/housing/data/electricityPlans";
 import { lookupRegion } from "@/lib/housing/data/regionLookup";
@@ -101,9 +102,11 @@ export const DEFAULT_INPUT: HousingInput = {
 
   electricityPriceBuy: DEFAULT_ELECTRICITY_PRICE,
   gasPrice: DEFAULT_GAS_PRICE,
+  sellPriceFitEarly: DEFAULT_SELL_PRICE_FIT_EARLY,
   sellPriceFit: DEFAULT_SELL_PRICE_FIT,
   sellPricePostFit: DEFAULT_SELL_PRICE_POST_FIT,
   electricityRise: "moderate",
+  includeUpkeep: true,
   appliedSubsidyIds: [],
 };
 
@@ -296,11 +299,11 @@ export const useHousingStore = create<HousingStore>()(
     }),
     {
       name: "housing-performance-simulator",
-      version: 2,
+      version: 3,
       migrate: (persisted, fromVersion) => {
         if (!persisted || typeof persisted !== "object") return persisted;
         const p = persisted as { input?: Partial<HousingInput> };
-        if (fromVersion < 2 && p.input) {
+        if (fromVersion < 3 && p.input) {
           p.input = migrateInput(p.input);
         }
         return persisted;

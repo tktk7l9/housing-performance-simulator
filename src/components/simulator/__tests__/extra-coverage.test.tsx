@@ -215,9 +215,12 @@ describe("EconomyStep additional", () => {
 
   it("FIT / post-FIT (卒FIT) sell price: invalid input is not applied", () => {
     render(<EconomyStep onNext={() => {}} onBack={() => {}} />);
-    const fit = screen.getByDisplayValue("15") as HTMLInputElement;
+    const early = screen.getByDisplayValue("24") as HTMLInputElement;
+    act(() => { fireEvent.change(early, { target: { value: "xx" } }); });
+    expect(useHousingStore.getState().input.sellPriceFitEarly).toBe(24);
+    const fit = screen.getByDisplayValue("8.3") as HTMLInputElement;
     act(() => { fireEvent.change(fit, { target: { value: "xx" } }); });
-    expect(useHousingStore.getState().input.sellPriceFit).toBe(15);
+    expect(useHousingStore.getState().input.sellPriceFit).toBe(8.3);
     const post = screen.getByDisplayValue("8") as HTMLInputElement;
     act(() => { fireEvent.change(post, { target: { value: "xx" } }); });
     expect(useHousingStore.getState().input.sellPricePostFit).toBe(8);

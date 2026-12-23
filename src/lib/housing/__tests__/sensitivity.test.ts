@@ -23,9 +23,11 @@ function baseInput(overrides: Partial<HousingInput> = {}): HousingInput {
     hems: false,
     electricityPriceBuy: 32,
     gasPrice: 200,
+    sellPriceFitEarly: 15,
     sellPriceFit: 15,
     sellPricePostFit: 8,
     electricityRise: "moderate",
+    includeUpkeep: false,
     appliedSubsidyIds: [],
     ...overrides,
   };
@@ -105,6 +107,16 @@ describe("runSensitivity", () => {
     const r = runSensitivity(baseInput({ electricityPriceBuy: 6 })); // 0.7*6=4.2 -> clamped to 5
     const row = r.find((d) => d.key === "electricityPrice")!;
     expect(row.lowLabel).toContain("5");
+  });
+
+  it("sellPriceFit: moves both steps of the FIT price and names both", () => {
+    const r = runSensitivity(baseInput({ solarCapacity: 5, sellPriceFitEarly: 24, sellPriceFit: 8.3 }));
+    const row = r.find((d) => d.key === "sellPriceFit")!;
+    expect(row.centerLabel).toBe("24→8.3 円/kWh");
+    expect(row.lowLabel).toBe("19→3.3 円/kWh");
+    expect(row.highLabel).toBe("29→13.3 円/kWh");
+    expect(row.lowDelta).toBeGreaterThan(0);
+    expect(row.highDelta).toBeLessThan(0);
   });
 
   it("sellPriceFit: clamps low to 0", () => {
