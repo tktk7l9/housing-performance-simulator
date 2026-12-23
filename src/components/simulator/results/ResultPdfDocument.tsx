@@ -3,17 +3,18 @@
 import { Document, Page, Text, View, StyleSheet } from "@react-pdf/renderer";
 import type { SimulationOutput } from "@/lib/housing/types";
 import { REGIONS } from "@/lib/housing/data/regions";
+import { PDF_FONT_FAMILY } from "./pdfFont";
 
 const styles = StyleSheet.create({
-  page: { padding: 32, fontSize: 10, fontFamily: "Helvetica" },
+  page: { paddingVertical: 26, paddingHorizontal: 32, fontSize: 9.5, fontFamily: PDF_FONT_FAMILY },
   title: { fontSize: 16, fontWeight: 700, marginBottom: 4 },
-  subtitle: { fontSize: 9, color: "#555", marginBottom: 16 },
-  section: { marginBottom: 14 },
+  subtitle: { fontSize: 9, color: "#555", marginBottom: 10 },
+  section: { marginBottom: 8 },
   h2: { fontSize: 12, fontWeight: 700, marginBottom: 6, borderBottom: "1pt solid #ccc", paddingBottom: 3 },
-  row: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 2 },
+  row: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 1 },
   scenarioCard: { border: "1pt solid #ddd", padding: 8, marginBottom: 6, borderRadius: 4 },
   scenarioName: { fontSize: 11, fontWeight: 700, marginBottom: 4 },
-  caveat: { fontSize: 8, color: "#777", marginTop: 12, lineHeight: 1.6 },
+  caveat: { fontSize: 8, color: "#555", marginTop: 6, lineHeight: 1.6 },
 });
 
 export function ResultPdfDocument({ output }: { output: SimulationOutput }) {

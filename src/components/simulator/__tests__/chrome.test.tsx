@@ -31,7 +31,7 @@ vi.mock("@react-pdf/renderer", () => ({
     return <a href="#">{child}</a>;
   },
   pdf: () => ({ toBlob: () => Promise.resolve(new Blob()) }),
-  Font: { register: () => {} },
+  Font: { register: () => {}, registerHyphenationCallback: () => {} },
 }));
 
 beforeEach(() => {

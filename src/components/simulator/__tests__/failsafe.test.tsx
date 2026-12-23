@@ -26,7 +26,7 @@ vi.mock("@react-pdf/renderer", () => ({
   View: () => null,
   StyleSheet: { create: (s: object) => s },
   pdf: () => pdfMock(),
-  Font: { register: () => {} },
+  Font: { register: () => {}, registerHyphenationCallback: () => {} },
 }));
 
 function saved(id: string, name: string): SavedSimulation {
