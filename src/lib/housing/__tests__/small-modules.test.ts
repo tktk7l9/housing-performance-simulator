@@ -4,6 +4,7 @@ import { calcSelfConsumption } from "../battery";
 import { calcAnnualCo2 } from "../co2";
 import {
   closedAppliedSubsidies,
+  proposedAppliedSubsidies,
   isApplicationClosed,
   matchSubsidies,
   subsidyAmount,
@@ -177,6 +178,22 @@ describe("matchSubsidies / totalSubsidyAmount", () => {
     expect(g2.find((s) => s.id === "mirai-eco-gx")).toBeDefined();
   });
 
+  it("from 2027 the ZEH+ and green long-life tiers need insulation grade 6; only the long-life tier takes grade 5", () => {
+    const tiers = (preset: "zeh" | "heat20-g2", solarCapacity: number) =>
+      matchSubsidies(baseInput({ insulationPreset: preset, solarCapacity }))
+        .filter((s) => s.budgetProposal)
+        .map((s) => s.id);
+    expect(tiers("zeh", 5)).toEqual(["mirai-eco-long-life"]);
+    expect(tiers("heat20-g2", 0)).toEqual(["mirai-eco-green-long-life", "mirai-eco-long-life"]);
+    expect(tiers("heat20-g2", 5)).toEqual([
+      "mirai-eco-gx-plus",
+      "mirai-eco-gx",
+      "mirai-eco-zeh-plus",
+      "mirai-eco-green-long-life",
+      "mirai-eco-long-life",
+    ]);
+  });
+
   it("custom has rank 0, so high-rank subsidies are excluded", () => {
     const r = matchSubsidies(baseInput({ insulationPreset: "custom" }));
     expect(r.find((s) => s.id === "mirai-eco-zeh")).toBeUndefined();
@@ -191,8 +208,8 @@ describe("matchSubsidies / totalSubsidyAmount", () => {
 
   it("colder regions get the higher amount", () => {
     const gx = SUBSIDIES.find((s) => s.id === "mirai-eco-gx")!;
-    expect(subsidyAmount(gx, { region: 4 })).toBe(1_250_000);
-    expect(subsidyAmount(gx, { region: 5 })).toBe(1_100_000);
+    expect(subsidyAmount(gx, { region: 4 })).toBe(1_150_000);
+    expect(subsidyAmount(gx, { region: 5 })).toBe(1_000_000);
     const zeh = SUBSIDIES.find((s) => s.id === "zeh")!;
     expect(subsidyAmount(zeh, { region: 3 })).toBe(550_000);
     expect(subsidyAmount(zeh, { region: 4 })).toBe(450_000);
@@ -203,7 +220,7 @@ describe("matchSubsidies / totalSubsidyAmount", () => {
   it("totalSubsidyAmount sums the applied IDs, counting only the largest national new-build subsidy", () => {
     const input = baseInput({ insulationPreset: "heat20-g2", solarCapacity: 5, batteryCapacity: 7, region: 6 });
     const total = totalSubsidyAmount(input, ["zeh", "mirai-eco-gx", "mirai-eco-zeh", "battery-doe"]);
-    expect(total).toBe(1_100_000 + 200_000);
+    expect(total).toBe(1_000_000 + 200_000);
     expect(totalSubsidyAmount(input, ["zeh", "battery-doe"])).toBe(450_000 + 200_000);
   });
 
@@ -236,13 +253,24 @@ describe("matchSubsidies / totalSubsidyAmount", () => {
       insulationPreset: "heat20-g2",
       solarCapacity: 5,
       batteryCapacity: 7,
-      appliedSubsidyIds: ["mirai-eco-gx", "battery-doe"],
+      appliedSubsidyIds: ["mirai-eco-zeh", "battery-doe"],
     });
     const ids = (today: string) => closedAppliedSubsidies(input, today).map((s) => s.id);
     expect(ids("2026-05-29")).toEqual([]);
-    expect(ids("2026-12-31")).toEqual(["battery-doe"]);
-    expect(ids("2027-01-01")).toEqual(["mirai-eco-gx", "battery-doe"]);
+    expect(ids("2027-03-31")).toEqual(["battery-doe"]);
+    expect(ids("2027-04-01")).toEqual(["mirai-eco-zeh", "battery-doe"]);
     expect(closedAppliedSubsidies({ ...input, batteryCapacity: 0 }, "2026-12-31")).toEqual([]);
+  });
+
+  it("proposedAppliedSubsidies lists only ticked, matching programs that are still a budget proposal", () => {
+    const input = baseInput({
+      insulationPreset: "heat20-g2",
+      solarCapacity: 5,
+      batteryCapacity: 7,
+      appliedSubsidyIds: ["mirai-eco-gx", "battery-doe"],
+    });
+    expect(proposedAppliedSubsidies(input).map((s) => s.id)).toEqual(["mirai-eco-gx"]);
+    expect(proposedAppliedSubsidies({ ...input, solarCapacity: 0 })).toEqual([]);
   });
 
   it("returns zero for empty ids", () => {

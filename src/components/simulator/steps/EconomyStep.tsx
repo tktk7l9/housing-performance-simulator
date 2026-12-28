@@ -131,6 +131,11 @@ export function EconomyStep({ onNext, onBack }: { onNext: () => void; onBack: ()
                     受付終了（{s.applicationsCloseOn}）。金額は終了した制度のもので、次の制度では変わる可能性があります。
                   </p>
                 )}
+                {s.budgetProposal && (
+                  <p className="text-xs font-medium mt-1">
+                    予算案の段階です。国会で成立するまで金額が変わる可能性があり、申請の受付はまだ始まっていません。
+                  </p>
+                )}
                 <p className="text-xs text-muted-foreground mt-1">{s.description}</p>
                 <p className="text-[11px] font-mono text-muted-foreground mt-1">
                   更新: {s.lastUpdated} / 出典: {s.source}

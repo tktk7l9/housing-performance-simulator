@@ -1,22 +1,20 @@
 "use client";
 
 import { calcInitialCost } from "@/lib/housing/cost";
-import { closedAppliedSubsidies, todayInJapan } from "@/lib/housing/subsidy";
+import { closedAppliedSubsidies, proposedAppliedSubsidies, todayInJapan } from "@/lib/housing/subsidy";
 import { formatManYen } from "@/lib/utils";
-import type { SimulationOutput } from "@/lib/housing/types";
+import type { HousingInput, SimulationOutput, SubsidyMaster } from "@/lib/housing/types";
 
 const ROW_KEYS = ["insulation", "renovation", "solar", "battery", "waterHeater", "heating", "hems"] as const;
 
 export function InitialCostBreakdown({ output }: { output: SimulationOutput }) {
   const breakdowns = output.scenarios.map((s) => calcInitialCost(findScenarioInput(output, s.scenarioId)));
   const today = todayInJapan();
-  const closed = [
-    ...new Set(
-      output.scenarios.flatMap((s) =>
-        closedAppliedSubsidies(findScenarioInput(output, s.scenarioId), today).map((x) => x.name),
-      ),
-    ),
+  const namesOf = (pick: (input: HousingInput) => SubsidyMaster[]) => [
+    ...new Set(output.scenarios.flatMap((s) => pick(findScenarioInput(output, s.scenarioId)).map((x) => x.name))),
   ];
+  const closed = namesOf((input) => closedAppliedSubsidies(input, today));
+  const proposed = namesOf(proposedAppliedSubsidies);
   // SHIG 1: drop rows that are zero for every scenario (e.g. renovation work in new-build mode)
   const rows = ROW_KEYS.filter((key) => breakdowns.some((b) => b[key] > 0));
   // SHIG 85 / 95 / 52: sticky, non-wrapping label column; the table scrolls sideways when narrow
@@ -73,6 +71,11 @@ export function InitialCostBreakdown({ output }: { output: SimulationOutput }) {
         控除した補助金のうち、次の制度は申請の受付が終了しています: {closed.join("、")}
       </p>
     )}
+    {proposed.length > 0 && (
+      <p className="text-xs text-muted-foreground">
+        控除した補助金のうち、次の制度は予算案の段階で、金額が変わる可能性があります: {proposed.join("、")}
+      </p>
+    )}
     </div>
   );
 }
@@ -90,7 +93,6 @@ const LABELS: Record<string, string> = {
 // The scenario input is not kept in the output directly, so instead of reconstructing it
 // from scenarioId, rebuild the presets and look it up.
 import { buildAllScenarios } from "@/lib/housing/presets";
-import type { HousingInput } from "@/lib/housing/types";
 
 function findScenarioInput(output: SimulationOutput, scenarioId: string): HousingInput {
   const all = buildAllScenarios(output.inputAtCalc);
