@@ -260,6 +260,11 @@ export interface SubsidyMaster {
    * the program as closed. The amount can still be applied as a reference for a later program.
    */
   applicationsCloseOn?: string;
+  /**
+   * The program is in a government budget the Diet has not passed, so the amount may change and
+   * applications are not open yet. Such an entry has no `applicationsCloseOn`.
+   */
+  budgetProposal?: true;
   lastUpdated: string; // YYYY-MM-DD
   source: string;
 }

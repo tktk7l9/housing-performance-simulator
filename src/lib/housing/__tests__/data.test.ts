@@ -149,7 +149,9 @@ describe("subsidies / co2 / equipment / electricityPlans", () => {
       expect(s.id).toBeTruthy();
       expect(s.amount).toBeGreaterThan(0);
       expect(s.lastUpdated).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-      expect(s.applicationsCloseOn).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      // Either applications have a last day, or the program is still a budget proposal
+      if (s.budgetProposal) expect(s.applicationsCloseOn).toBeUndefined();
+      else expect(s.applicationsCloseOn).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     }
   });
 

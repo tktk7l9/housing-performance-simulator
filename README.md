@@ -28,7 +28,7 @@ npm run dev
 - `insulationPresets.ts` … 省エネ基準・ZEH・HEAT20 G1/G2/G3 の UA・C 値
 - `equipment.ts` … エアコン COP / エコキュート COP / ガス給湯効率、太陽光・蓄電池の価格と点検・交換の費用（`upkeep.ts` が累計に足す。給湯器とエアコンの交換はどの仕様でも必要なので数えない）
 - `electricityPlans.ts` … 電気・ガスの単価と売電単価（2026・2027年度の FIT は最初の4年が24円、5〜10年目が8.3円）
-- `subsidies.ts` … 代表的な国の補助金（`lastUpdated` 必須。寒冷地の加算は `coldRegionAmount`、併用できない国の新築補助は `exclusiveGroup` で1つだけ適用、申請受付の最終日は `applicationsCloseOn`。翌日から画面に「受付終了」と表示）
+- `subsidies.ts` … 代表的な国の補助金（`lastUpdated` 必須。寒冷地の加算は `coldRegionAmount`、併用できない国の新築補助は `exclusiveGroup` で1つだけ適用、申請受付の最終日は `applicationsCloseOn`。翌日から画面に「受付終了」と表示。国会で成立する前の制度は `budgetProposal: true` で「予算案の段階」と表示）
 
 ## 注意
 

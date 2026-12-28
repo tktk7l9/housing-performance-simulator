@@ -45,6 +45,11 @@ export function closedAppliedSubsidies(input: HousingInput, today: string): Subs
   );
 }
 
+/** The ticked subsidies the input matches that are only in a budget proposal: deducted, but not certain yet */
+export function proposedAppliedSubsidies(input: HousingInput): SubsidyMaster[] {
+  return matchSubsidies(input).filter((s) => input.appliedSubsidyIds.includes(s.id) && s.budgetProposal === true);
+}
+
 /** The amount for the input's region (colder regions may get more) */
 export function subsidyAmount(s: SubsidyMaster, input: Pick<HousingInput, "region">): number {
   if (s.coldRegionAmount && input.region <= s.coldRegionAmount.upToRegion) return s.coldRegionAmount.amount;
