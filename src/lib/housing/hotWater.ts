@@ -4,7 +4,12 @@
 // Converted to consumed energy by equipment efficiency (COP / thermal efficiency).
 
 import type { HousingInput } from "./types";
-import { WATER_HEATERS } from "./data/equipment";
+import {
+  FUEL_CELL_ELECTRIC_EFFICIENCY,
+  FUEL_CELL_HEAT_EFFICIENCY,
+  FUEL_CELL_HOT_WATER_SHARE,
+  WATER_HEATERS,
+} from "./data/equipment";
 import { GAS_KWH_PER_M3 } from "./data/electricityPlans";
 import { REGIONS } from "./data/regions";
 
@@ -54,11 +59,13 @@ export function calcHotWater(input: HousingInput): HotWaterResult {
       gasM3: heatNeededKwh / GAS_KWH_PER_M3,
     };
   }
-  // hybrid (Ene-Farm): gas produces heat + electricity -> simplified: gas 70%, generation offsets 30%
-  const heatNeededKwh = (baseHeat * 0.7) / 0.85;
+  // hybrid (Ene-Farm): the fuel cell runs for the hot water it can cover, a gas boiler heats the rest
+  const cellHeat = baseHeat * FUEL_CELL_HOT_WATER_SHARE;
+  const cellGasKwh = cellHeat / FUEL_CELL_HEAT_EFFICIENCY;
+  const boilerGasKwh = (baseHeat - cellHeat) / heater.efficiency;
   return {
     demandHeatKwh: baseHeat,
-    electricityKwh: -baseHeat * 0.3 / 0.95, // generation offsets household use (returned as a negative value)
-    gasM3: heatNeededKwh / GAS_KWH_PER_M3,
+    electricityKwh: -cellGasKwh * FUEL_CELL_ELECTRIC_EFFICIENCY, // generation offsets household use (negative)
+    gasM3: (cellGasKwh + boilerGasKwh) / GAS_KWH_PER_M3,
   };
 }

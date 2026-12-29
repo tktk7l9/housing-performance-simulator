@@ -11,6 +11,7 @@ export type InsulationPresetId =
   | "custom";
 
 export type WindowSpecId =
+  | "alum-single" // only as the windows an existing house has
   | "alum-pair"
   | "alum-resin-pair-lowe"
   | "resin-pair-lowe"

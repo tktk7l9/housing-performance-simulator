@@ -24,7 +24,7 @@ export function BuildingStep({ onNext, onBack }: { onNext: () => void; onBack?: 
     const prev = useHousingStore.getState();
     if (prev.input.mode === mode) return;
     const snapshot = {
-      mode: prev.input.mode,
+      input: { mode: prev.input.mode, waterHeater: prev.input.waterHeater, heating: prev.input.heating },
       currentStep: prev.currentStep,
       visitedSteps: new Set(prev.visitedSteps),
       selectedScenarioIds: [...prev.selectedScenarioIds],
@@ -35,7 +35,7 @@ export function BuildingStep({ onNext, onBack }: { onNext: () => void; onBack?: 
       actionLabel: "元に戻す",
       onAction: () =>
         useHousingStore.setState((s) => ({
-          input: { ...s.input, mode: snapshot.mode },
+          input: { ...s.input, ...snapshot.input },
           currentStep: snapshot.currentStep,
           visitedSteps: snapshot.visitedSteps,
           selectedScenarioIds: snapshot.selectedScenarioIds,

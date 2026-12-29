@@ -2,6 +2,8 @@ import { describe, it, expect } from "vitest";
 import { calcHeatLoad } from "../heatLoad";
 import { calcHotWater } from "../hotWater";
 import { calcInitialCost, calcRenovationCost } from "../cost";
+import { GAS_KWH_PER_M3 } from "../data/electricityPlans";
+import { HEATING_OPTIONS, WATER_HEATERS } from "../data/equipment";
 import { sanitizeInput, unwrapEnvelope, makeEnvelope, CURRENT_SCHEMA_VERSION } from "../schema";
 import type { HousingInput } from "../types";
 
@@ -84,6 +86,18 @@ describe("calcHotWater", () => {
     expect(r.gasM3).toBeGreaterThan(0);
   });
 
+  it("ENE-FARM: heat and electricity together never exceed the energy of the gas", () => {
+    for (const household of [1, 2, 4, 6]) {
+      const r = calcHotWater(baseInput({ waterHeater: "ene-farm", household }));
+      const output = r.demandHeatKwh - r.electricityKwh;
+      const gasKwh = r.gasM3 * GAS_KWH_PER_M3;
+      expect(output / gasKwh).toBeGreaterThan(0.95);
+      expect(output / gasKwh).toBeLessThanOrEqual(0.97);
+      // It burns more gas than a gas water heater, and pays that back with electricity
+      expect(r.gasM3).toBeGreaterThan(calcHotWater(baseInput({ waterHeater: "gas", household })).gasM3);
+    }
+  });
+
   it("more household members raise total heat demand (despite diminishing scale)", () => {
     const solo = calcHotWater(baseInput({ household: 1 }));
     const fam  = calcHotWater(baseInput({ household: 4 }));
@@ -108,10 +122,11 @@ describe("calcInitialCost", () => {
     expect(five.solar).toBeCloseTo(five.solar, 5);
   });
 
-  it("renovation mode has zero insulation, waterHeater and heating cost", () => {
-    const r = calcInitialCost(
+  it("renovation mode: no insulation grade cost, and equipment costs only what is replaced by another kind", () => {
+    const reno = (overrides: Partial<HousingInput>) => calcInitialCost(
       baseInput({
         mode: "renovation",
+        ...overrides,
         renovation: {
           ageBracket: "1980-1999",
           remainingYears: 20,
@@ -124,10 +139,19 @@ describe("calcInitialCost", () => {
         },
       })
     );
-    expect(r.insulation).toBe(0);
-    expect(r.waterHeater).toBe(0);
-    expect(r.heating).toBe(0);
-    expect(r.renovation).toBeGreaterThan(0);
+    const kept = reno({ waterHeater: "gas", heating: "ac-only" });
+    expect(kept.insulation).toBe(0);
+    expect(kept.waterHeater).toBe(0);
+    expect(kept.heating).toBe(0);
+    expect(kept.renovation).toBeGreaterThan(0);
+
+    const replaced = reno({ waterHeater: "eco-cute", heating: "central-air" });
+    expect(replaced.waterHeater).toBe(WATER_HEATERS["eco-cute"].initialCost);
+    expect(replaced.heating).toBe(HEATING_OPTIONS["central-air"].initialCost);
+  });
+
+  it("renovation mode: keeping the house as it is costs nothing", () => {
+    expect(calcInitialCost(baseInput({ mode: "renovation", solarCapacity: 0, batteryCapacity: 0, hems: false })).total).toBe(0);
   });
 
   it("the breakdown sums to the total", () => {

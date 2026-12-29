@@ -12,6 +12,9 @@ import type { HeatingId, SolarOrientation, WaterHeaterId } from "@/lib/housing/t
 export function EquipmentStep({ onNext, onBack }: { onNext: () => void; onBack: () => void }) {
   const input = useHousingStore((s) => s.input);
   const updateInput = useHousingStore((s) => s.updateInput);
+  const equipmentHint = input.mode === "renovation"
+    ? "現状と違う種類を選ぶと、本体と工事の費用の目安を初期費用に入れます。"
+    : undefined;
 
   return (
     <StepShell title="設備" description="太陽光・蓄電池・給湯・暖冷房・HEMS の有無を選択します。" onBack={onBack} onNext={onNext}>
@@ -64,7 +67,7 @@ export function EquipmentStep({ onNext, onBack }: { onNext: () => void; onBack: 
           />
         </Field>
 
-        <Field id="waterHeater" label="給湯機器">
+        <Field id="waterHeater" label="給湯機器" hint={equipmentHint}>
           <Select value={input.waterHeater} onValueChange={(v) => updateInput({ waterHeater: v as WaterHeaterId })}>
             <SelectTrigger id="waterHeater">
               <SelectValue />
@@ -79,7 +82,7 @@ export function EquipmentStep({ onNext, onBack }: { onNext: () => void; onBack: 
           </Select>
         </Field>
 
-        <Field id="heating" label="暖冷房">
+        <Field id="heating" label="暖冷房" hint={equipmentHint}>
           <Select value={input.heating} onValueChange={(v) => updateInput({ heating: v as HeatingId })}>
             <SelectTrigger id="heating">
               <SelectValue />

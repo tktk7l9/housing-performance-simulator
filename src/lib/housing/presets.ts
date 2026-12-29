@@ -5,7 +5,7 @@
 import type { HousingInput, InsulationPresetId, RegionId, Scenario } from "./types";
 import { INSULATION_PRESETS } from "./data/insulationPresets";
 import { AGE_PRESETS, uaForAge } from "./data/agePresets";
-import { RENOVATION_ITEMS } from "./data/renovationCosts";
+import { RENOVATION_ITEMS, uaReductionOf } from "./data/renovationCosts";
 
 function applyInsulation(input: HousingInput, presetId: InsulationPresetId): HousingInput {
   if (presetId === "custom") return input;
@@ -121,13 +121,8 @@ export function buildRenovationAppliedScenario(input: HousingInput): Scenario {
   if (!r) return buildUserScenario(input);
 
   // Lower UA / C by the selected items (with a floor)
-  let ua = r.existingUa;
-  let c = r.existingCValue;
-  for (const id of r.items) {
-    const item = RENOVATION_ITEMS[id];
-    ua = Math.max(0.20, ua - item.uaReduction);
-    c = Math.max(0.5, c - item.cReduction);
-  }
+  const ua = Math.max(0.20, r.existingUa - uaReductionOf(r.items, r.existingWindow));
+  const c = Math.max(0.5, r.items.reduce((value, id) => value - RENOVATION_ITEMS[id].cReduction, r.existingCValue));
 
   // If inner windows / window replacement are included, upgrade the window spec to Low-E pair equivalent
   const upgradeWindow =

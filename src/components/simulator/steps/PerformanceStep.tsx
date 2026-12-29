@@ -80,7 +80,7 @@ export function PerformanceStep({ onNext, onBack }: { onNext: () => void; onBack
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            {Object.values(WINDOW_SPECS).map((w) => (
+            {Object.values(WINDOW_SPECS).filter((w) => !w.existingOnly).map((w) => (
               <SelectItem key={w.id} value={w.id}>
                 {w.name}（U={w.uValue}）
               </SelectItem>

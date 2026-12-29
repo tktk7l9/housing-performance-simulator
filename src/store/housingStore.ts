@@ -128,6 +128,13 @@ export function defaultSelectedScenarios(mode: SimulationMode): string[] {
     : [...DEFAULT_SELECTED_SCENARIOS_NEW_BUILD];
 }
 
+/** A renovation starts from the equipment the house has; it changes only when the user picks another kind. */
+function startingEquipment(mode: SimulationMode, input: HousingInput): Pick<HousingInput, "waterHeater" | "heating"> {
+  if (mode === "new-build") return { waterHeater: DEFAULT_INPUT.waterHeater, heating: DEFAULT_INPUT.heating };
+  const { existingWaterHeater, existingHeating } = input.renovation ?? defaultRenovationInput(input);
+  return { waterHeater: existingWaterHeater, heating: existingHeating };
+}
+
 export const useHousingStore = create<HousingStore>()(
   persist(
     (set, get) => ({
@@ -159,7 +166,7 @@ export const useHousingStore = create<HousingStore>()(
 
       setMode: (mode) =>
         set((s) => ({
-          input: { ...s.input, mode },
+          input: { ...s.input, mode, ...startingEquipment(mode, s.input) },
           currentStep: 0,
           visitedSteps: new Set([0]),
           selectedScenarioIds: defaultSelectedScenarios(mode),

@@ -77,6 +77,7 @@ const INSULATION_PRESETS: InsulationPresetId[] = [
   "custom",
 ];
 const WINDOW_SPECS: WindowSpecId[] = [
+  "alum-single",
   "alum-pair",
   "alum-resin-pair-lowe",
   "resin-pair-lowe",

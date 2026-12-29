@@ -7,7 +7,7 @@ import { useHousingStore } from "@/store/housingStore";
 import { Field } from "../Field";
 import { StepShell } from "../StepShell";
 import { AGE_PRESETS, uaForAge } from "@/lib/housing/data/agePresets";
-import { RENOVATION_ITEMS, estimateOpenings } from "@/lib/housing/data/renovationCosts";
+import { RENOVATION_ITEMS, estimateOpenings, uaReductionOf } from "@/lib/housing/data/renovationCosts";
 import { WINDOW_SPECS } from "@/lib/housing/data/windows";
 import { WATER_HEATERS, HEATING_OPTIONS } from "@/lib/housing/data/equipment";
 import { defaultRenovationInput } from "@/lib/housing/presets";
@@ -29,6 +29,20 @@ export function RenovationStep({ onNext, onBack }: { onNext: () => void; onBack:
   const r: RenovationInput = input.renovation ?? defaultRenovationInput(input);
   const setR = (patch: Partial<RenovationInput>) => {
     updateInput({ renovation: { ...r, ...patch } });
+  };
+
+  // The equipment after the renovation follows the existing one until the user picks another kind on the equipment step
+  const setExistingWaterHeater = (id: WaterHeaterId) => {
+    updateInput({
+      renovation: { ...r, existingWaterHeater: id },
+      ...(input.waterHeater === r.existingWaterHeater ? { waterHeater: id } : {}),
+    });
+  };
+  const setExistingHeating = (id: HeatingId) => {
+    updateInput({
+      renovation: { ...r, existingHeating: id },
+      ...(input.heating === r.existingHeating ? { heating: id } : {}),
+    });
   };
 
   const onAgeChange = (id: AgeBracket) => {
@@ -112,7 +126,7 @@ export function RenovationStep({ onNext, onBack }: { onNext: () => void; onBack:
         </Field>
 
         <Field id="existingWater" label="現状の給湯機器">
-          <Select value={r.existingWaterHeater} onValueChange={(v) => setR({ existingWaterHeater: v as WaterHeaterId })}>
+          <Select value={r.existingWaterHeater} onValueChange={(v) => setExistingWaterHeater(v as WaterHeaterId)}>
             <SelectTrigger id="existingWater">
               <SelectValue />
             </SelectTrigger>
@@ -125,7 +139,7 @@ export function RenovationStep({ onNext, onBack }: { onNext: () => void; onBack:
         </Field>
 
         <Field id="existingHeating" label="現状の暖冷房">
-          <Select value={r.existingHeating} onValueChange={(v) => setR({ existingHeating: v as HeatingId })}>
+          <Select value={r.existingHeating} onValueChange={(v) => setExistingHeating(v as HeatingId)}>
             <SelectTrigger id="existingHeating">
               <SelectValue />
             </SelectTrigger>
@@ -165,7 +179,7 @@ export function RenovationStep({ onNext, onBack }: { onNext: () => void; onBack:
                   <p className="text-xs text-muted-foreground mt-1">{item.description}</p>
                   <p className="text-[11px] font-mono text-muted-foreground mt-1">
                     単価: {item.unitCost.toLocaleString()} {item.unitLabel}
-                    ・UA−{item.uaReduction.toFixed(2)} / C−{item.cReduction.toFixed(1)}
+                    ・UA−{uaReductionOf([item.id], r.existingWindow).toFixed(2)} / C−{item.cReduction.toFixed(1)}
                   </p>
                 </div>
               </label>
