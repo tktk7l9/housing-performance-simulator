@@ -4,7 +4,7 @@ import { lookupRegion, citiesFor, PREFECTURE_DEFAULT, PREFECTURE_LIST, CITY_OVER
 import { tiltFactor, ANNUAL_HORIZONTAL_IRRADIANCE, ORIENTATION_FACTOR, SOLAR_LOSS_FACTOR } from "../data/solarIrradiance";
 import { INSULATION_PRESETS, presetExtraCost } from "../data/insulationPresets";
 import { WINDOW_SPECS } from "../data/windows";
-import { RENOVATION_ITEMS, estimateOpenings } from "../data/renovationCosts";
+import { RENOVATION_ITEMS, estimateOpenings, uaReductionOf, windowUValueAfter } from "../data/renovationCosts";
 import { SUBSIDIES } from "../data/subsidies";
 import { CO2_EMISSION_FACTOR_ELECTRICITY, CO2_EMISSION_FACTOR_GAS } from "../data/co2";
 import { WATER_HEATERS, HEATING_OPTIONS, SOLAR_COST_PER_KW, BATTERY_COST_PER_KWH, HEMS_COST, OTHER_KWH_PER_PERSON_YEAR } from "../data/equipment";
@@ -117,11 +117,33 @@ describe("insulationPresets", () => {
 });
 
 describe("windows", () => {
-  it("defines U-values for all four specs", () => {
-    expect(Object.keys(WINDOW_SPECS)).toHaveLength(4);
-    for (const v of Object.values(WINDOW_SPECS)) {
-      expect(v.uValue).toBeGreaterThan(0);
-    }
+  it("lists the specs from the coldest window to the warmest one; single glazing only as an existing window", () => {
+    const uValues = Object.values(WINDOW_SPECS).map((v) => v.uValue);
+    expect(uValues).toEqual([...uValues].sort((a, b) => b - a));
+    expect(Object.values(WINDOW_SPECS).filter((v) => v.existingOnly).map((v) => v.id)).toEqual(["alum-single"]);
+  });
+});
+
+describe("effect of the renovation items", () => {
+  it.each([
+    ["alum-single", 2.26],
+    ["alum-pair", 1.87],
+  ] as const)("an inner window behind %s brings the window to %d (Japan Sash Manufacturers Association)", (existing, u) => {
+    expect(windowUValueAfter(["inner-window"], existing)).toBeCloseTo(u, 2);
+  });
+
+  it("a new sash never makes a window worse, and an inner window still helps behind it", () => {
+    expect(windowUValueAfter(["window-replacement"], "alum-single")).toBe(1.6);
+    expect(windowUValueAfter(["window-replacement"], "resin-triple-lowe")).toBe(0.9);
+    expect(windowUValueAfter(["inner-window", "window-replacement"], "alum-single")).toBeCloseTo(1.09, 2);
+  });
+
+  it("windows count for about a tenth of the envelope, the other items by their fixed contribution", () => {
+    expect(uaReductionOf(["inner-window"], "alum-single")).toBeCloseTo(0.451, 3);
+    expect(uaReductionOf(["inner-window"], "alum-resin-pair-lowe")).toBeCloseTo(0.1, 2);
+    expect(uaReductionOf(["ceiling-insulation", "floor-insulation"], "alum-single")).toBeCloseTo(0.11, 6);
+    expect(uaReductionOf(["airtight-improvement"], "alum-single")).toBe(0);
+    expect(uaReductionOf([], "alum-single")).toBe(0);
   });
 });
 

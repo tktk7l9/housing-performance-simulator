@@ -6,13 +6,25 @@ import type { HeatingId, WaterHeaterId } from "../types";
 export interface WaterHeaterData {
   id: WaterHeaterId;
   name: string;
-  /** Overall efficiency of the water heater (COP equivalent, primary energy basis) — thermal efficiency for gas */
+  /** Heat per unit of energy used: COP of a heat pump, thermal efficiency for gas (the back-up boiler of a fuel cell) */
   efficiency: number;
   /** Energy type */
   energy: "electricity" | "gas" | "hybrid";
   /** Representative initial cost, yen */
   initialCost: number;
 }
+
+/**
+ * Household fuel cell: 100 units of gas become 40 of electricity and 57 of hot water (rated values, lower heating
+ * value, city gas): https://news.panasonic.com/jp/press/data/2019/02/jn190222-1/jn190222-1.html
+ */
+export const FUEL_CELL_ELECTRIC_EFFICIENCY = 0.4;
+export const FUEL_CELL_HEAT_EFFICIENCY = 0.57;
+/**
+ * Share of the hot water the fuel cell covers; a gas boiler heats the rest. A simulation of households in Japan
+ * found 98% for two people, 86% for four and 80% for six or more: https://eneken.ieej.or.jp/data/4392.pdf
+ */
+export const FUEL_CELL_HOT_WATER_SHARE = 0.85;
 
 export const WATER_HEATERS: Record<WaterHeaterId, WaterHeaterData> = {
   "eco-cute": {
@@ -32,7 +44,7 @@ export const WATER_HEATERS: Record<WaterHeaterId, WaterHeaterData> = {
   "ene-farm": {
     id: "ene-farm",
     name: "エネファーム（ガス + 発電）",
-    efficiency: 1.4,
+    efficiency: 0.95,
     energy: "hybrid",
     initialCost: 1_400_000,
   },

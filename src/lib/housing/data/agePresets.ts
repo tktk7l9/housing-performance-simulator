@@ -1,8 +1,10 @@
 // Table of representative values for estimating existing-house performance from construction era
 //
 // Source: representative values excerpted from MLIT's overview of "住宅省エネ基準の変遷" (history of housing energy standards) and NILIM reports.
+// Windows: double glazing made up 34% of the glass area of new detached houses in 1999 and 90% in 2009
+// (Flat Glass Manufacturers Association of Japan, https://www.itakyo.or.jp/upload/ecoglass_penetration_20200928.pdf).
 // UA is given for region 6. Actual houses vary widely by spec, so treat these as hint values.
-// lastUpdated: 2026-04
+// lastUpdated: 2026-12
 
 import type { AgeBracket, RegionId, WindowSpecId } from "../types";
 
@@ -24,16 +26,16 @@ export const AGE_PRESETS: Record<AgeBracket, AgePresetData> = {
     label: "〜1980年（旧省エネ基準以前）",
     uaBase: 1.80,
     cValue: 8.0,
-    window: "alum-pair",
-    description: "断熱材ほぼなし。アルミ単板〜ペア。冬場の体感温度が極めて低い。",
+    window: "alum-single",
+    description: "断熱材ほぼなし。窓はアルミ枠の1枚ガラス。冬場の体感温度が極めて低い。",
   },
   "1980-1999": {
     id: "1980-1999",
     label: "1980〜1999年（旧省エネ・新省エネ基準）",
     uaBase: 1.20,
     cValue: 5.0,
-    window: "alum-pair",
-    description: "壁にグラスウール 50mm 程度、窓はアルミ枠ペア。",
+    window: "alum-single",
+    description: "壁にグラスウール 50mm 程度、窓はアルミ枠の1枚ガラスが主流。",
   },
   "2000-2009": {
     id: "2000-2009",

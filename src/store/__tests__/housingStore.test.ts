@@ -2,6 +2,7 @@
  * @vitest-environment jsdom
  */
 import { describe, it, expect, beforeEach } from "vitest";
+import { defaultRenovationInput } from "@/lib/housing/presets";
 import type { HousingInput } from "@/lib/housing/types";
 import {
   useHousingStore,
@@ -72,6 +73,19 @@ describe("housingStore", () => {
       expect(s.visitedSteps).toEqual(new Set([0]));
       expect(s.selectedScenarioIds).toContain("renovation-as-is");
       expect(s.result).toBeNull();
+    });
+
+    it("a renovation starts from the equipment of the house, a new build from the default one", () => {
+      const { setMode, updateInput } = useHousingStore.getState();
+      setMode("renovation");
+      expect(useHousingStore.getState().input).toMatchObject({ waterHeater: "gas", heating: "ac-only" });
+      setMode("new-build");
+      expect(useHousingStore.getState().input).toMatchObject({ waterHeater: "eco-cute", heating: "ac-only" });
+      updateInput({
+        renovation: { ...defaultRenovationInput(DEFAULT_INPUT), items: [], existingWaterHeater: "ene-farm", existingHeating: "floor-heating" },
+      });
+      setMode("renovation");
+      expect(useHousingStore.getState().input).toMatchObject({ waterHeater: "ene-farm", heating: "floor-heating" });
     });
   });
 

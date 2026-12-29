@@ -9,9 +9,18 @@ export interface WindowSpecData {
   description: string;
   /** Window U value W/(m²·K) */
   uValue: number;
+  /** Found in existing houses only, so it is no choice for a new build */
+  existingOnly?: boolean;
 }
 
 export const WINDOW_SPECS: Record<WindowSpecId, WindowSpecData> = {
+  "alum-single": {
+    id: "alum-single",
+    name: "アルミ 単板ガラス",
+    description: "枠アルミ + 1枚ガラス。1990年代までの家に多い。",
+    uValue: 6.51,
+    existingOnly: true,
+  },
   "alum-pair": {
     id: "alum-pair",
     name: "アルミ ペアガラス",

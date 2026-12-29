@@ -7,6 +7,9 @@ import { ANNUAL_HORIZONTAL_IRRADIANCE } from "@/lib/housing/data/solarIrradiance
 import {
   BATTERY_COST_PER_KWH,
   BATTERY_EVERY_YEARS,
+  FUEL_CELL_ELECTRIC_EFFICIENCY,
+  FUEL_CELL_HEAT_EFFICIENCY,
+  FUEL_CELL_HOT_WATER_SHARE,
   HEATING_OPTIONS,
   POWER_CONDITIONER_COST_PER_KW,
   POWER_CONDITIONER_EVERY_YEARS,
@@ -14,7 +17,16 @@ import {
   SOLAR_INSPECTION_COST,
   SOLAR_INSPECTION_EVERY_YEARS,
   WATER_HEATERS,
+  type WaterHeaterData,
 } from "@/lib/housing/data/equipment";
+
+const percent = (ratio: number) => `${Math.round(ratio * 100)}%`;
+
+function waterHeaterEfficiency(heater: WaterHeaterData): string {
+  if (heater.energy !== "hybrid") return `効率 ${heater.efficiency}`;
+  return `発電 ${percent(FUEL_CELL_ELECTRIC_EFFICIENCY)}・給湯 ${percent(FUEL_CELL_HEAT_EFFICIENCY)}、` +
+    `お湯の${percent(FUEL_CELL_HOT_WATER_SHARE)}を燃料電池、残りをガス給湯でつくる想定`;
+}
 
 export function AssumptionsPanel({ output }: { output: SimulationOutput }) {
   const a = output.assumptions;
@@ -58,7 +70,7 @@ export function AssumptionsPanel({ output }: { output: SimulationOutput }) {
         <AccordionTrigger>機器効率</AccordionTrigger>
         <AccordionContent>
           <ul className="space-y-1 text-sm text-muted-foreground">
-            <li>給湯: <span className="font-mono">{wh.name}（効率 {wh.efficiency}）</span></li>
+            <li>給湯: <span className="font-mono">{wh.name}（{waterHeaterEfficiency(wh)}）</span></li>
             <li>暖冷房: <span className="font-mono">{heat.name}（COP暖 {heat.copHeating} / 冷 {heat.copCooling}）</span></li>
           </ul>
         </AccordionContent>
@@ -77,7 +89,16 @@ export function AssumptionsPanel({ output }: { output: SimulationOutput }) {
             ) : (
               <li>太陽光の点検とパワコンの交換、蓄電池の交換の費用は累計に入れていません。「経済条件」で入れられます。</li>
             )}
-            <li>給湯器やエアコンの交換は、どの仕様でも必要になるため入れていません。</li>
+            <li>
+              {output.inputAtCalc.mode === "renovation"
+                ? "給湯機器と暖冷房は、現状と違う種類に替えるときだけ、その費用を初期費用に入れています。同じ種類のまま古くなって買い替える費用は入れていません。"
+                : "給湯器やエアコンの交換は、どの仕様でも必要になるため入れていません。"}
+            </li>
+            {output.inputAtCalc.mode === "renovation" && (
+              <li>
+                内窓と窓交換の効果は、外皮の約11%が窓の標準的な家（国の簡易計算の住戸）として、いまの窓と工事後の窓の熱貫流率（日本サッシ協会の値など）の差から計算しています。
+              </li>
+            )}
             <li>投資回収は、累計が基準を下回り、期間の終わりまで基準より安いままになる時点です。</li>
             <li>実際の光熱費は気象・生活パターン・実機効率で大きく変動します。本試算は意思決定の比較材料です。</li>
             <li>補助金は年度ごとに改訂されます。金額は2027年度の予算案と2026年度の公募要領（2026-12-28確認）に基づく目安で、世帯の要件や着工・契約・申請の期限があります。予算案の段階の制度と、受付が終了した制度は、その旨を表示します。国の新築向け補助は1戸につき1つだけ適用します。最新の公募要領で確認してください。</li>
